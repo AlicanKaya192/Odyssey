@@ -131,6 +131,10 @@ def greedy_whole(items, capacity):
 print(fractional(items, 50), greedy_whole(items, 50))
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: kesirli-sirt -->
+
 ```text
 240.0 160
 ```

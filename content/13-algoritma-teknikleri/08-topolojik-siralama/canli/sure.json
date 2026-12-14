@@ -1,0 +1,2331 @@
+{
+ "code": [
+  "hours = {\"extract\": 2, \"clean\": 3, \"validate\": 1, \"features\": 4,",
+  "         \"train\": 6, \"evaluate\": 1, \"report\": 2}",
+  "finish = {}",
+  "for task in kahn(deps):",
+  "    finish[task] = hours[task] + max((finish[d] for d in deps.get(task, [])), default=0)",
+  "for task, t in finish.items():",
+  "    print(task, t)",
+  "print(\"pipeline done after\", max(finish.values()), \"hours\")"
+ ],
+ "setup": [
+  "import heapq",
+  "",
+  "deps = {\"clean\": [\"extract\"], \"validate\": [\"extract\"],",
+  "        \"features\": [\"clean\", \"validate\"], \"train\": [\"features\"],",
+  "        \"evaluate\": [\"train\"], \"report\": [\"clean\", \"evaluate\"]}",
+  "",
+  "def kahn(deps):",
+  "    nodes = set(deps) | {d for needs in deps.values() for d in needs}",
+  "    after = {n: [] for n in nodes}",
+  "    waiting = {n: 0 for n in nodes}          # kaç işi bekliyor",
+  "    for task, needs in deps.items():",
+  "        for need in needs:",
+  "            after[need].append(task)",
+  "            waiting[task] += 1",
+  "    ready = [n for n in nodes if waiting[n] == 0]",
+  "    heapq.heapify(ready)                     # eşitlikte alfabetik",
+  "    order = []",
+  "    while ready:",
+  "        task = heapq.heappop(ready)",
+  "        order.append(task)",
+  "        for nxt in after[task]:",
+  "            waiting[nxt] -= 1",
+  "            if waiting[nxt] == 0:",
+  "                heapq.heappush(ready, nxt)",
+  "    return order if len(order) == len(nodes) else None   # eksikse döngü var"
+ ],
+ "notes": [
+  {
+   "line": 1,
+   "what": {
+    "tr": "`hours` sözlüğü kurulur: her işin süresi, saat olarak.",
+    "en": "The dictionary `hours` is created: the duration of each task, in hours."
+   }
+  },
+  {
+   "line": 3,
+   "what": {
+    "tr": "`finish` boş bir sözlük olur.",
+    "en": "`finish` becomes an empty dictionary."
+   },
+   "why": {
+    "tr": "Her işin hattın başından sayılan bitiş saatini buraya yazacağız.",
+    "en": "We will write here the hour at which each task finishes, counted from the start of the pipeline."
+   }
+  },
+  {
+   "line": 4,
+   "what": {
+    "tr": "1. tur: `task` `'extract'` olur.",
+    "en": "Round 1: `task` becomes `'extract'`."
+   },
+   "why": {
+    "tr": "`kahn(deps)` işleri bağımlılığa uygun sıraya dizer: bir iş, bağımlılıklarından sonra gelir. Böylece bir işe gelindiğinde bağımlılıklarının bitiş saati `finish`'te hazırdır.",
+    "en": "`kahn(deps)` puts the tasks in an order that respects the dependencies: a task comes after the ones it needs. So when we reach a task, the finish times of its dependencies are already in `finish`."
+   }
+  },
+  {
+   "line": 5,
+   "what": {
+    "tr": "`extract`'in bağımlılığı yok; 2 saatte biter: `finish['extract']` 2 olur.",
+    "en": "`extract` needs nothing; it finishes after 2 hours: `finish['extract']` becomes 2."
+   },
+   "why": {
+    "tr": "`deps.get(task, [])` bağımlılığı olmayan işe boş liste verir; `default=0` ile beklenecek süre 0 olur. Bitiş saati yalnızca işin süresidir.",
+    "en": "`deps.get(task, [])` gives an empty list for a task with no dependencies; `default=0` makes the wait 0. The finish time is just the duration of the task."
+   }
+  },
+  {
+   "line": 4,
+   "what": {
+    "tr": "2. tur: `task` `'clean'` olur.",
+    "en": "Round 2: `task` becomes `'clean'`."
+   }
+  },
+  {
+   "line": 5,
+   "what": {
+    "tr": "`clean` `extract`'ı bekler: 3 + 2 = 5; `finish['clean']` 5 olur.",
+    "en": "`clean` waits for `extract`: 3 + 2 = 5; `finish['clean']` becomes 5."
+   },
+   "why": {
+    "tr": "`finish` bu işin bitişini, bağımlılığın bitişi artı kendi süresi olarak tutar; yalnızca kendi süresi değil.",
+    "en": "`finish` stores the finish of this task as the finish of its dependency plus its own duration, not just its own duration."
+   },
+   "ask": {
+    "type": "value",
+    "choices": [
+     "{'extract': 2, 'clean': 5}",
+     "{'extract': 2, 'clean': 3}",
+     "{'extract': 2, 'clean': 2}"
+    ],
+    "q": {
+     "tr": "`clean` 3 saat sürer ve `extract`'ı bekler. Bu satırdan sonra `finish` ne olur?",
+     "en": "`clean` takes 3 hours and waits for `extract`. What is `finish` after this line?"
+    },
+    "explain": {
+     "tr": "`clean` ancak `extract` bitince (saat 2) başlayabilir; 2 + 3 = 5'te biter.",
+     "en": "`clean` can only start when `extract` is done (hour 2); it ends at 2 + 3 = 5."
+    },
+    "var": "finish"
+   }
+  },
+  {
+   "line": 4,
+   "what": {
+    "tr": "3. tur: `task` `'validate'` olur.",
+    "en": "Round 3: `task` becomes `'validate'`."
+   }
+  },
+  {
+   "line": 5,
+   "what": {
+    "tr": "`validate` `extract`'ı bekler: 1 + 2 = 3; `finish['validate']` 3 olur.",
+    "en": "`validate` waits for `extract`: 1 + 2 = 3; `finish['validate']` becomes 3."
+   },
+   "why": {
+    "tr": "`clean` ile `validate` birbirini beklemez: ikisi de `extract` bittikten sonra aynı anda başlayabilir.",
+    "en": "`clean` and `validate` do not wait for each other: both can start at the same time once `extract` is finished."
+   }
+  },
+  {
+   "line": 4,
+   "what": {
+    "tr": "4. tur: `task` `'features'` olur.",
+    "en": "Round 4: `task` becomes `'features'`."
+   }
+  },
+  {
+   "line": 5,
+   "what": {
+    "tr": "`features` `clean` ve `validate` işlerini bekler: 4 + max(5, 3) = 9; `finish['features']` 9 olur.",
+    "en": "`features` waits for `clean` and `validate`: 4 + max(5, 3) = 9; `finish['features']` becomes 9."
+   },
+   "why": {
+    "tr": "`max` en geç biteni seçer: bir iş, bütün bağımlılıkları bitmeden başlayamaz. `validate`'in erken bitmesi süreyi kısaltmaz.",
+    "en": "`max` picks the one that finishes last: a task cannot start before all its dependencies are done. `validate` finishing early does not shorten the time."
+   }
+  },
+  {
+   "line": 4,
+   "what": {
+    "tr": "5. tur: `task` `'train'` olur.",
+    "en": "Round 5: `task` becomes `'train'`."
+   }
+  },
+  {
+   "line": 5,
+   "what": {
+    "tr": "`train` `features`'ı bekler: 6 + 9 = 15; `finish['train']` 15 olur.",
+    "en": "`train` waits for `features`: 6 + 9 = 15; `finish['train']` becomes 15."
+   }
+  },
+  {
+   "line": 4,
+   "what": {
+    "tr": "6. tur: `task` `'evaluate'` olur.",
+    "en": "Round 6: `task` becomes `'evaluate'`."
+   }
+  },
+  {
+   "line": 5,
+   "what": {
+    "tr": "`evaluate` `train`'ı bekler: 1 + 15 = 16; `finish['evaluate']` 16 olur.",
+    "en": "`evaluate` waits for `train`: 1 + 15 = 16; `finish['evaluate']` becomes 16."
+   }
+  },
+  {
+   "line": 4,
+   "what": {
+    "tr": "7. tur: `task` `'report'` olur.",
+    "en": "Round 7: `task` becomes `'report'`."
+   }
+  },
+  {
+   "line": 5,
+   "what": {
+    "tr": "`report` `clean` ve `evaluate` işlerini bekler: 2 + max(5, 16) = 18; `finish['report']` 18 olur.",
+    "en": "`report` waits for `clean` and `evaluate`: 2 + max(5, 16) = 18; `finish['report']` becomes 18."
+   },
+   "why": {
+    "tr": "`clean` çoktan bitti; `report`'u geciktiren `evaluate`.",
+    "en": "`clean` finished long ago; it is `evaluate` that holds `report` back."
+   }
+  },
+  {
+   "line": 4,
+   "what": {
+    "tr": "Bütün işlerin bitiş saati hesaplandı; ilk döngü biter.",
+    "en": "The finish time of every task is worked out; the first loop ends."
+   }
+  },
+  {
+   "line": 6,
+   "what": {
+    "tr": "`task` `'extract'`, `t` 2 olur.",
+    "en": "`task` becomes `'extract'` and `t` becomes 2."
+   },
+   "why": {
+    "tr": "`finish.items()` her işin adını ve bitiş saatini çift olarak verir.",
+    "en": "`finish.items()` gives the name and the finish time of every task as a pair."
+   }
+  },
+  {
+   "line": 7,
+   "what": {
+    "tr": "`extract 2` yazılır.",
+    "en": "`extract 2` is shown."
+   }
+  },
+  {
+   "line": 6,
+   "what": {
+    "tr": "`task` `'clean'`, `t` 5 olur.",
+    "en": "`task` becomes `'clean'` and `t` becomes 5."
+   }
+  },
+  {
+   "line": 7,
+   "what": {
+    "tr": "`clean 5` yazılır.",
+    "en": "`clean 5` is shown."
+   }
+  },
+  {
+   "line": 6,
+   "what": {
+    "tr": "`task` `'validate'`, `t` 3 olur.",
+    "en": "`task` becomes `'validate'` and `t` becomes 3."
+   }
+  },
+  {
+   "line": 7,
+   "what": {
+    "tr": "`validate 3` yazılır.",
+    "en": "`validate 3` is shown."
+   }
+  },
+  {
+   "line": 6,
+   "what": {
+    "tr": "`task` `'features'`, `t` 9 olur.",
+    "en": "`task` becomes `'features'` and `t` becomes 9."
+   }
+  },
+  {
+   "line": 7,
+   "what": {
+    "tr": "`features 9` yazılır.",
+    "en": "`features 9` is shown."
+   }
+  },
+  {
+   "line": 6,
+   "what": {
+    "tr": "`task` `'train'`, `t` 15 olur.",
+    "en": "`task` becomes `'train'` and `t` becomes 15."
+   }
+  },
+  {
+   "line": 7,
+   "what": {
+    "tr": "`train 15` yazılır.",
+    "en": "`train 15` is shown."
+   }
+  },
+  {
+   "line": 6,
+   "what": {
+    "tr": "`task` `'evaluate'`, `t` 16 olur.",
+    "en": "`task` becomes `'evaluate'` and `t` becomes 16."
+   }
+  },
+  {
+   "line": 7,
+   "what": {
+    "tr": "`evaluate 16` yazılır.",
+    "en": "`evaluate 16` is shown."
+   }
+  },
+  {
+   "line": 6,
+   "what": {
+    "tr": "`task` `'report'`, `t` 18 olur.",
+    "en": "`task` becomes `'report'` and `t` becomes 18."
+   }
+  },
+  {
+   "line": 7,
+   "what": {
+    "tr": "`report 18` yazılır.",
+    "en": "`report 18` is shown."
+   }
+  },
+  {
+   "line": 6,
+   "what": {
+    "tr": "Yazdırılacak iş kalmadı; döngü biter.",
+    "en": "No tasks are left to print; the loop ends."
+   }
+  },
+  {
+   "line": 8,
+   "what": {
+    "tr": "`pipeline done after 18 hours` yazılır.",
+    "en": "`pipeline done after 18 hours` is shown."
+   },
+   "why": {
+    "tr": "Bütün işlerin süresi toplamı 19 saat, ama `validate` `clean` ile aynı anda yapılabildiği için hat 18 saatte biter. En uzun zincir (kritik yol) `extract`, `clean`, `features`, `train`, `evaluate`, `report`.",
+    "en": "The durations of all tasks add up to 19 hours, but `validate` can run at the same time as `clean`, so the pipeline ends after 18 hours. The longest chain (the critical path) is `extract`, `clean`, `features`, `train`, `evaluate`, `report`."
+   },
+   "ask": {
+    "type": "out",
+    "choices": [
+     "pipeline done after 18 hours",
+     "pipeline done after 19 hours",
+     "pipeline done after 16 hours"
+    ],
+    "q": {
+     "tr": "`max(finish.values())` hattın bitiş saatini verir. Ekrana ne yazar?",
+     "en": "`max(finish.values())` gives the finish hour of the pipeline. What does this line show?"
+    },
+    "explain": {
+     "tr": "En geç biten iş `report`: 18. İşlerin süre toplamı (19) değil, en uzun zincir önemli.",
+     "en": "The task that finishes last is `report`: 18. What counts is the longest chain, not the sum of all durations (19)."
+    }
+   }
+  }
+ ],
+ "steps": [
+  {
+   "line": 1,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "deps": {
+       "r": "{'clean': ['extract'], 'validate': ['extract'], 'features':…",
+       "t": "dict",
+       "items": [
+        "'clean': ['extract']",
+        "'validate': ['extract']",
+        "'features': ['clean', 'validate']",
+        "'train': ['features']",
+        "'evaluate': ['train']",
+        "'report': ['clean', 'evaluate']"
+       ],
+       "ref": 1
+      },
+      "kahn": {
+       "r": "kahn",
+       "t": "function"
+      },
+      "hours": {
+       "r": "{'extract': 2, 'clean': 3, 'validate': 1, 'features': 4, 't…",
+       "t": "dict",
+       "items": [
+        "'extract': 2",
+        "'clean': 3",
+        "'validate': 1",
+        "'features': 4",
+        "'train': 6",
+        "'evaluate': 1",
+        "'report': 2"
+       ],
+       "ref": 2
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 3,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "deps": {
+       "r": "{'clean': ['extract'], 'validate': ['extract'], 'features':…",
+       "t": "dict",
+       "items": [
+        "'clean': ['extract']",
+        "'validate': ['extract']",
+        "'features': ['clean', 'validate']",
+        "'train': ['features']",
+        "'evaluate': ['train']",
+        "'report': ['clean', 'evaluate']"
+       ],
+       "ref": 1
+      },
+      "kahn": {
+       "r": "kahn",
+       "t": "function"
+      },
+      "hours": {
+       "r": "{'extract': 2, 'clean': 3, 'validate': 1, 'features': 4, 't…",
+       "t": "dict",
+       "items": [
+        "'extract': 2",
+        "'clean': 3",
+        "'validate': 1",
+        "'features': 4",
+        "'train': 6",
+        "'evaluate': 1",
+        "'report': 2"
+       ],
+       "ref": 2
+      },
+      "finish": {
+       "r": "{}",
+       "t": "dict",
+       "items": [],
+       "ref": 3
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 4,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "deps": {
+       "r": "{'clean': ['extract'], 'validate': ['extract'], 'features':…",
+       "t": "dict",
+       "items": [
+        "'clean': ['extract']",
+        "'validate': ['extract']",
+        "'features': ['clean', 'validate']",
+        "'train': ['features']",
+        "'evaluate': ['train']",
+        "'report': ['clean', 'evaluate']"
+       ],
+       "ref": 1
+      },
+      "kahn": {
+       "r": "kahn",
+       "t": "function"
+      },
+      "hours": {
+       "r": "{'extract': 2, 'clean': 3, 'validate': 1, 'features': 4, 't…",
+       "t": "dict",
+       "items": [
+        "'extract': 2",
+        "'clean': 3",
+        "'validate': 1",
+        "'features': 4",
+        "'train': 6",
+        "'evaluate': 1",
+        "'report': 2"
+       ],
+       "ref": 2
+      },
+      "finish": {
+       "r": "{}",
+       "t": "dict",
+       "items": [],
+       "ref": 3
+      },
+      "task": {
+       "r": "'extract'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 5,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "deps": {
+       "r": "{'clean': ['extract'], 'validate': ['extract'], 'features':…",
+       "t": "dict",
+       "items": [
+        "'clean': ['extract']",
+        "'validate': ['extract']",
+        "'features': ['clean', 'validate']",
+        "'train': ['features']",
+        "'evaluate': ['train']",
+        "'report': ['clean', 'evaluate']"
+       ],
+       "ref": 1
+      },
+      "kahn": {
+       "r": "kahn",
+       "t": "function"
+      },
+      "hours": {
+       "r": "{'extract': 2, 'clean': 3, 'validate': 1, 'features': 4, 't…",
+       "t": "dict",
+       "items": [
+        "'extract': 2",
+        "'clean': 3",
+        "'validate': 1",
+        "'features': 4",
+        "'train': 6",
+        "'evaluate': 1",
+        "'report': 2"
+       ],
+       "ref": 2
+      },
+      "finish": {
+       "r": "{'extract': 2}",
+       "t": "dict",
+       "items": [
+        "'extract': 2"
+       ],
+       "ref": 3
+      },
+      "task": {
+       "r": "'extract'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 4,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "deps": {
+       "r": "{'clean': ['extract'], 'validate': ['extract'], 'features':…",
+       "t": "dict",
+       "items": [
+        "'clean': ['extract']",
+        "'validate': ['extract']",
+        "'features': ['clean', 'validate']",
+        "'train': ['features']",
+        "'evaluate': ['train']",
+        "'report': ['clean', 'evaluate']"
+       ],
+       "ref": 1
+      },
+      "kahn": {
+       "r": "kahn",
+       "t": "function"
+      },
+      "hours": {
+       "r": "{'extract': 2, 'clean': 3, 'validate': 1, 'features': 4, 't…",
+       "t": "dict",
+       "items": [
+        "'extract': 2",
+        "'clean': 3",
+        "'validate': 1",
+        "'features': 4",
+        "'train': 6",
+        "'evaluate': 1",
+        "'report': 2"
+       ],
+       "ref": 2
+      },
+      "finish": {
+       "r": "{'extract': 2}",
+       "t": "dict",
+       "items": [
+        "'extract': 2"
+       ],
+       "ref": 3
+      },
+      "task": {
+       "r": "'clean'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 5,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "deps": {
+       "r": "{'clean': ['extract'], 'validate': ['extract'], 'features':…",
+       "t": "dict",
+       "items": [
+        "'clean': ['extract']",
+        "'validate': ['extract']",
+        "'features': ['clean', 'validate']",
+        "'train': ['features']",
+        "'evaluate': ['train']",
+        "'report': ['clean', 'evaluate']"
+       ],
+       "ref": 1
+      },
+      "kahn": {
+       "r": "kahn",
+       "t": "function"
+      },
+      "hours": {
+       "r": "{'extract': 2, 'clean': 3, 'validate': 1, 'features': 4, 't…",
+       "t": "dict",
+       "items": [
+        "'extract': 2",
+        "'clean': 3",
+        "'validate': 1",
+        "'features': 4",
+        "'train': 6",
+        "'evaluate': 1",
+        "'report': 2"
+       ],
+       "ref": 2
+      },
+      "finish": {
+       "r": "{'extract': 2, 'clean': 5}",
+       "t": "dict",
+       "items": [
+        "'extract': 2",
+        "'clean': 5"
+       ],
+       "ref": 3
+      },
+      "task": {
+       "r": "'clean'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 4,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "deps": {
+       "r": "{'clean': ['extract'], 'validate': ['extract'], 'features':…",
+       "t": "dict",
+       "items": [
+        "'clean': ['extract']",
+        "'validate': ['extract']",
+        "'features': ['clean', 'validate']",
+        "'train': ['features']",
+        "'evaluate': ['train']",
+        "'report': ['clean', 'evaluate']"
+       ],
+       "ref": 1
+      },
+      "kahn": {
+       "r": "kahn",
+       "t": "function"
+      },
+      "hours": {
+       "r": "{'extract': 2, 'clean': 3, 'validate': 1, 'features': 4, 't…",
+       "t": "dict",
+       "items": [
+        "'extract': 2",
+        "'clean': 3",
+        "'validate': 1",
+        "'features': 4",
+        "'train': 6",
+        "'evaluate': 1",
+        "'report': 2"
+       ],
+       "ref": 2
+      },
+      "finish": {
+       "r": "{'extract': 2, 'clean': 5}",
+       "t": "dict",
+       "items": [
+        "'extract': 2",
+        "'clean': 5"
+       ],
+       "ref": 3
+      },
+      "task": {
+       "r": "'validate'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 5,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "deps": {
+       "r": "{'clean': ['extract'], 'validate': ['extract'], 'features':…",
+       "t": "dict",
+       "items": [
+        "'clean': ['extract']",
+        "'validate': ['extract']",
+        "'features': ['clean', 'validate']",
+        "'train': ['features']",
+        "'evaluate': ['train']",
+        "'report': ['clean', 'evaluate']"
+       ],
+       "ref": 1
+      },
+      "kahn": {
+       "r": "kahn",
+       "t": "function"
+      },
+      "hours": {
+       "r": "{'extract': 2, 'clean': 3, 'validate': 1, 'features': 4, 't…",
+       "t": "dict",
+       "items": [
+        "'extract': 2",
+        "'clean': 3",
+        "'validate': 1",
+        "'features': 4",
+        "'train': 6",
+        "'evaluate': 1",
+        "'report': 2"
+       ],
+       "ref": 2
+      },
+      "finish": {
+       "r": "{'extract': 2, 'clean': 5, 'validate': 3}",
+       "t": "dict",
+       "items": [
+        "'extract': 2",
+        "'clean': 5",
+        "'validate': 3"
+       ],
+       "ref": 3
+      },
+      "task": {
+       "r": "'validate'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 4,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "deps": {
+       "r": "{'clean': ['extract'], 'validate': ['extract'], 'features':…",
+       "t": "dict",
+       "items": [
+        "'clean': ['extract']",
+        "'validate': ['extract']",
+        "'features': ['clean', 'validate']",
+        "'train': ['features']",
+        "'evaluate': ['train']",
+        "'report': ['clean', 'evaluate']"
+       ],
+       "ref": 1
+      },
+      "kahn": {
+       "r": "kahn",
+       "t": "function"
+      },
+      "hours": {
+       "r": "{'extract': 2, 'clean': 3, 'validate': 1, 'features': 4, 't…",
+       "t": "dict",
+       "items": [
+        "'extract': 2",
+        "'clean': 3",
+        "'validate': 1",
+        "'features': 4",
+        "'train': 6",
+        "'evaluate': 1",
+        "'report': 2"
+       ],
+       "ref": 2
+      },
+      "finish": {
+       "r": "{'extract': 2, 'clean': 5, 'validate': 3}",
+       "t": "dict",
+       "items": [
+        "'extract': 2",
+        "'clean': 5",
+        "'validate': 3"
+       ],
+       "ref": 3
+      },
+      "task": {
+       "r": "'features'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 5,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "deps": {
+       "r": "{'clean': ['extract'], 'validate': ['extract'], 'features':…",
+       "t": "dict",
+       "items": [
+        "'clean': ['extract']",
+        "'validate': ['extract']",
+        "'features': ['clean', 'validate']",
+        "'train': ['features']",
+        "'evaluate': ['train']",
+        "'report': ['clean', 'evaluate']"
+       ],
+       "ref": 1
+      },
+      "kahn": {
+       "r": "kahn",
+       "t": "function"
+      },
+      "hours": {
+       "r": "{'extract': 2, 'clean': 3, 'validate': 1, 'features': 4, 't…",
+       "t": "dict",
+       "items": [
+        "'extract': 2",
+        "'clean': 3",
+        "'validate': 1",
+        "'features': 4",
+        "'train': 6",
+        "'evaluate': 1",
+        "'report': 2"
+       ],
+       "ref": 2
+      },
+      "finish": {
+       "r": "{'extract': 2, 'clean': 5, 'validate': 3, 'features': 9}",
+       "t": "dict",
+       "items": [
+        "'extract': 2",
+        "'clean': 5",
+        "'validate': 3",
+        "'features': 9"
+       ],
+       "ref": 3
+      },
+      "task": {
+       "r": "'features'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 4,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "deps": {
+       "r": "{'clean': ['extract'], 'validate': ['extract'], 'features':…",
+       "t": "dict",
+       "items": [
+        "'clean': ['extract']",
+        "'validate': ['extract']",
+        "'features': ['clean', 'validate']",
+        "'train': ['features']",
+        "'evaluate': ['train']",
+        "'report': ['clean', 'evaluate']"
+       ],
+       "ref": 1
+      },
+      "kahn": {
+       "r": "kahn",
+       "t": "function"
+      },
+      "hours": {
+       "r": "{'extract': 2, 'clean': 3, 'validate': 1, 'features': 4, 't…",
+       "t": "dict",
+       "items": [
+        "'extract': 2",
+        "'clean': 3",
+        "'validate': 1",
+        "'features': 4",
+        "'train': 6",
+        "'evaluate': 1",
+        "'report': 2"
+       ],
+       "ref": 2
+      },
+      "finish": {
+       "r": "{'extract': 2, 'clean': 5, 'validate': 3, 'features': 9}",
+       "t": "dict",
+       "items": [
+        "'extract': 2",
+        "'clean': 5",
+        "'validate': 3",
+        "'features': 9"
+       ],
+       "ref": 3
+      },
+      "task": {
+       "r": "'train'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 5,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "deps": {
+       "r": "{'clean': ['extract'], 'validate': ['extract'], 'features':…",
+       "t": "dict",
+       "items": [
+        "'clean': ['extract']",
+        "'validate': ['extract']",
+        "'features': ['clean', 'validate']",
+        "'train': ['features']",
+        "'evaluate': ['train']",
+        "'report': ['clean', 'evaluate']"
+       ],
+       "ref": 1
+      },
+      "kahn": {
+       "r": "kahn",
+       "t": "function"
+      },
+      "hours": {
+       "r": "{'extract': 2, 'clean': 3, 'validate': 1, 'features': 4, 't…",
+       "t": "dict",
+       "items": [
+        "'extract': 2",
+        "'clean': 3",
+        "'validate': 1",
+        "'features': 4",
+        "'train': 6",
+        "'evaluate': 1",
+        "'report': 2"
+       ],
+       "ref": 2
+      },
+      "finish": {
+       "r": "{'extract': 2, 'clean': 5, 'validate': 3, 'features': 9, 't…",
+       "t": "dict",
+       "items": [
+        "'extract': 2",
+        "'clean': 5",
+        "'validate': 3",
+        "'features': 9",
+        "'train': 15"
+       ],
+       "ref": 3
+      },
+      "task": {
+       "r": "'train'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 4,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "deps": {
+       "r": "{'clean': ['extract'], 'validate': ['extract'], 'features':…",
+       "t": "dict",
+       "items": [
+        "'clean': ['extract']",
+        "'validate': ['extract']",
+        "'features': ['clean', 'validate']",
+        "'train': ['features']",
+        "'evaluate': ['train']",
+        "'report': ['clean', 'evaluate']"
+       ],
+       "ref": 1
+      },
+      "kahn": {
+       "r": "kahn",
+       "t": "function"
+      },
+      "hours": {
+       "r": "{'extract': 2, 'clean': 3, 'validate': 1, 'features': 4, 't…",
+       "t": "dict",
+       "items": [
+        "'extract': 2",
+        "'clean': 3",
+        "'validate': 1",
+        "'features': 4",
+        "'train': 6",
+        "'evaluate': 1",
+        "'report': 2"
+       ],
+       "ref": 2
+      },
+      "finish": {
+       "r": "{'extract': 2, 'clean': 5, 'validate': 3, 'features': 9, 't…",
+       "t": "dict",
+       "items": [
+        "'extract': 2",
+        "'clean': 5",
+        "'validate': 3",
+        "'features': 9",
+        "'train': 15"
+       ],
+       "ref": 3
+      },
+      "task": {
+       "r": "'evaluate'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 5,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "deps": {
+       "r": "{'clean': ['extract'], 'validate': ['extract'], 'features':…",
+       "t": "dict",
+       "items": [
+        "'clean': ['extract']",
+        "'validate': ['extract']",
+        "'features': ['clean', 'validate']",
+        "'train': ['features']",
+        "'evaluate': ['train']",
+        "'report': ['clean', 'evaluate']"
+       ],
+       "ref": 1
+      },
+      "kahn": {
+       "r": "kahn",
+       "t": "function"
+      },
+      "hours": {
+       "r": "{'extract': 2, 'clean': 3, 'validate': 1, 'features': 4, 't…",
+       "t": "dict",
+       "items": [
+        "'extract': 2",
+        "'clean': 3",
+        "'validate': 1",
+        "'features': 4",
+        "'train': 6",
+        "'evaluate': 1",
+        "'report': 2"
+       ],
+       "ref": 2
+      },
+      "finish": {
+       "r": "{'extract': 2, 'clean': 5, 'validate': 3, 'features': 9, 't…",
+       "t": "dict",
+       "items": [
+        "'extract': 2",
+        "'clean': 5",
+        "'validate': 3",
+        "'features': 9",
+        "'train': 15",
+        "'evaluate': 16"
+       ],
+       "ref": 3
+      },
+      "task": {
+       "r": "'evaluate'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 4,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "deps": {
+       "r": "{'clean': ['extract'], 'validate': ['extract'], 'features':…",
+       "t": "dict",
+       "items": [
+        "'clean': ['extract']",
+        "'validate': ['extract']",
+        "'features': ['clean', 'validate']",
+        "'train': ['features']",
+        "'evaluate': ['train']",
+        "'report': ['clean', 'evaluate']"
+       ],
+       "ref": 1
+      },
+      "kahn": {
+       "r": "kahn",
+       "t": "function"
+      },
+      "hours": {
+       "r": "{'extract': 2, 'clean': 3, 'validate': 1, 'features': 4, 't…",
+       "t": "dict",
+       "items": [
+        "'extract': 2",
+        "'clean': 3",
+        "'validate': 1",
+        "'features': 4",
+        "'train': 6",
+        "'evaluate': 1",
+        "'report': 2"
+       ],
+       "ref": 2
+      },
+      "finish": {
+       "r": "{'extract': 2, 'clean': 5, 'validate': 3, 'features': 9, 't…",
+       "t": "dict",
+       "items": [
+        "'extract': 2",
+        "'clean': 5",
+        "'validate': 3",
+        "'features': 9",
+        "'train': 15",
+        "'evaluate': 16"
+       ],
+       "ref": 3
+      },
+      "task": {
+       "r": "'report'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 5,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "deps": {
+       "r": "{'clean': ['extract'], 'validate': ['extract'], 'features':…",
+       "t": "dict",
+       "items": [
+        "'clean': ['extract']",
+        "'validate': ['extract']",
+        "'features': ['clean', 'validate']",
+        "'train': ['features']",
+        "'evaluate': ['train']",
+        "'report': ['clean', 'evaluate']"
+       ],
+       "ref": 1
+      },
+      "kahn": {
+       "r": "kahn",
+       "t": "function"
+      },
+      "hours": {
+       "r": "{'extract': 2, 'clean': 3, 'validate': 1, 'features': 4, 't…",
+       "t": "dict",
+       "items": [
+        "'extract': 2",
+        "'clean': 3",
+        "'validate': 1",
+        "'features': 4",
+        "'train': 6",
+        "'evaluate': 1",
+        "'report': 2"
+       ],
+       "ref": 2
+      },
+      "finish": {
+       "r": "{'extract': 2, 'clean': 5, 'validate': 3, 'features': 9, 't…",
+       "t": "dict",
+       "items": [
+        "'extract': 2",
+        "'clean': 5",
+        "'validate': 3",
+        "'features': 9",
+        "'train': 15",
+        "'evaluate': 16",
+        "'report': 18"
+       ],
+       "ref": 3
+      },
+      "task": {
+       "r": "'report'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 4,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "deps": {
+       "r": "{'clean': ['extract'], 'validate': ['extract'], 'features':…",
+       "t": "dict",
+       "items": [
+        "'clean': ['extract']",
+        "'validate': ['extract']",
+        "'features': ['clean', 'validate']",
+        "'train': ['features']",
+        "'evaluate': ['train']",
+        "'report': ['clean', 'evaluate']"
+       ],
+       "ref": 1
+      },
+      "kahn": {
+       "r": "kahn",
+       "t": "function"
+      },
+      "hours": {
+       "r": "{'extract': 2, 'clean': 3, 'validate': 1, 'features': 4, 't…",
+       "t": "dict",
+       "items": [
+        "'extract': 2",
+        "'clean': 3",
+        "'validate': 1",
+        "'features': 4",
+        "'train': 6",
+        "'evaluate': 1",
+        "'report': 2"
+       ],
+       "ref": 2
+      },
+      "finish": {
+       "r": "{'extract': 2, 'clean': 5, 'validate': 3, 'features': 9, 't…",
+       "t": "dict",
+       "items": [
+        "'extract': 2",
+        "'clean': 5",
+        "'validate': 3",
+        "'features': 9",
+        "'train': 15",
+        "'evaluate': 16",
+        "'report': 18"
+       ],
+       "ref": 3
+      },
+      "task": {
+       "r": "'report'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 6,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "deps": {
+       "r": "{'clean': ['extract'], 'validate': ['extract'], 'features':…",
+       "t": "dict",
+       "items": [
+        "'clean': ['extract']",
+        "'validate': ['extract']",
+        "'features': ['clean', 'validate']",
+        "'train': ['features']",
+        "'evaluate': ['train']",
+        "'report': ['clean', 'evaluate']"
+       ],
+       "ref": 1
+      },
+      "kahn": {
+       "r": "kahn",
+       "t": "function"
+      },
+      "hours": {
+       "r": "{'extract': 2, 'clean': 3, 'validate': 1, 'features': 4, 't…",
+       "t": "dict",
+       "items": [
+        "'extract': 2",
+        "'clean': 3",
+        "'validate': 1",
+        "'features': 4",
+        "'train': 6",
+        "'evaluate': 1",
+        "'report': 2"
+       ],
+       "ref": 2
+      },
+      "finish": {
+       "r": "{'extract': 2, 'clean': 5, 'validate': 3, 'features': 9, 't…",
+       "t": "dict",
+       "items": [
+        "'extract': 2",
+        "'clean': 5",
+        "'validate': 3",
+        "'features': 9",
+        "'train': 15",
+        "'evaluate': 16",
+        "'report': 18"
+       ],
+       "ref": 3
+      },
+      "task": {
+       "r": "'extract'",
+       "t": "str"
+      },
+      "t": {
+       "r": "2",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 7,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "deps": {
+       "r": "{'clean': ['extract'], 'validate': ['extract'], 'features':…",
+       "t": "dict",
+       "items": [
+        "'clean': ['extract']",
+        "'validate': ['extract']",
+        "'features': ['clean', 'validate']",
+        "'train': ['features']",
+        "'evaluate': ['train']",
+        "'report': ['clean', 'evaluate']"
+       ],
+       "ref": 1
+      },
+      "kahn": {
+       "r": "kahn",
+       "t": "function"
+      },
+      "hours": {
+       "r": "{'extract': 2, 'clean': 3, 'validate': 1, 'features': 4, 't…",
+       "t": "dict",
+       "items": [
+        "'extract': 2",
+        "'clean': 3",
+        "'validate': 1",
+        "'features': 4",
+        "'train': 6",
+        "'evaluate': 1",
+        "'report': 2"
+       ],
+       "ref": 2
+      },
+      "finish": {
+       "r": "{'extract': 2, 'clean': 5, 'validate': 3, 'features': 9, 't…",
+       "t": "dict",
+       "items": [
+        "'extract': 2",
+        "'clean': 5",
+        "'validate': 3",
+        "'features': 9",
+        "'train': 15",
+        "'evaluate': 16",
+        "'report': 18"
+       ],
+       "ref": 3
+      },
+      "task": {
+       "r": "'extract'",
+       "t": "str"
+      },
+      "t": {
+       "r": "2",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": "extract 2\n"
+  },
+  {
+   "line": 6,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "deps": {
+       "r": "{'clean': ['extract'], 'validate': ['extract'], 'features':…",
+       "t": "dict",
+       "items": [
+        "'clean': ['extract']",
+        "'validate': ['extract']",
+        "'features': ['clean', 'validate']",
+        "'train': ['features']",
+        "'evaluate': ['train']",
+        "'report': ['clean', 'evaluate']"
+       ],
+       "ref": 1
+      },
+      "kahn": {
+       "r": "kahn",
+       "t": "function"
+      },
+      "hours": {
+       "r": "{'extract': 2, 'clean': 3, 'validate': 1, 'features': 4, 't…",
+       "t": "dict",
+       "items": [
+        "'extract': 2",
+        "'clean': 3",
+        "'validate': 1",
+        "'features': 4",
+        "'train': 6",
+        "'evaluate': 1",
+        "'report': 2"
+       ],
+       "ref": 2
+      },
+      "finish": {
+       "r": "{'extract': 2, 'clean': 5, 'validate': 3, 'features': 9, 't…",
+       "t": "dict",
+       "items": [
+        "'extract': 2",
+        "'clean': 5",
+        "'validate': 3",
+        "'features': 9",
+        "'train': 15",
+        "'evaluate': 16",
+        "'report': 18"
+       ],
+       "ref": 3
+      },
+      "task": {
+       "r": "'clean'",
+       "t": "str"
+      },
+      "t": {
+       "r": "5",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": "extract 2\n"
+  },
+  {
+   "line": 7,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "deps": {
+       "r": "{'clean': ['extract'], 'validate': ['extract'], 'features':…",
+       "t": "dict",
+       "items": [
+        "'clean': ['extract']",
+        "'validate': ['extract']",
+        "'features': ['clean', 'validate']",
+        "'train': ['features']",
+        "'evaluate': ['train']",
+        "'report': ['clean', 'evaluate']"
+       ],
+       "ref": 1
+      },
+      "kahn": {
+       "r": "kahn",
+       "t": "function"
+      },
+      "hours": {
+       "r": "{'extract': 2, 'clean': 3, 'validate': 1, 'features': 4, 't…",
+       "t": "dict",
+       "items": [
+        "'extract': 2",
+        "'clean': 3",
+        "'validate': 1",
+        "'features': 4",
+        "'train': 6",
+        "'evaluate': 1",
+        "'report': 2"
+       ],
+       "ref": 2
+      },
+      "finish": {
+       "r": "{'extract': 2, 'clean': 5, 'validate': 3, 'features': 9, 't…",
+       "t": "dict",
+       "items": [
+        "'extract': 2",
+        "'clean': 5",
+        "'validate': 3",
+        "'features': 9",
+        "'train': 15",
+        "'evaluate': 16",
+        "'report': 18"
+       ],
+       "ref": 3
+      },
+      "task": {
+       "r": "'clean'",
+       "t": "str"
+      },
+      "t": {
+       "r": "5",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": "extract 2\nclean 5\n"
+  },
+  {
+   "line": 6,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "deps": {
+       "r": "{'clean': ['extract'], 'validate': ['extract'], 'features':…",
+       "t": "dict",
+       "items": [
+        "'clean': ['extract']",
+        "'validate': ['extract']",
+        "'features': ['clean', 'validate']",
+        "'train': ['features']",
+        "'evaluate': ['train']",
+        "'report': ['clean', 'evaluate']"
+       ],
+       "ref": 1
+      },
+      "kahn": {
+       "r": "kahn",
+       "t": "function"
+      },
+      "hours": {
+       "r": "{'extract': 2, 'clean': 3, 'validate': 1, 'features': 4, 't…",
+       "t": "dict",
+       "items": [
+        "'extract': 2",
+        "'clean': 3",
+        "'validate': 1",
+        "'features': 4",
+        "'train': 6",
+        "'evaluate': 1",
+        "'report': 2"
+       ],
+       "ref": 2
+      },
+      "finish": {
+       "r": "{'extract': 2, 'clean': 5, 'validate': 3, 'features': 9, 't…",
+       "t": "dict",
+       "items": [
+        "'extract': 2",
+        "'clean': 5",
+        "'validate': 3",
+        "'features': 9",
+        "'train': 15",
+        "'evaluate': 16",
+        "'report': 18"
+       ],
+       "ref": 3
+      },
+      "task": {
+       "r": "'validate'",
+       "t": "str"
+      },
+      "t": {
+       "r": "3",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": "extract 2\nclean 5\n"
+  },
+  {
+   "line": 7,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "deps": {
+       "r": "{'clean': ['extract'], 'validate': ['extract'], 'features':…",
+       "t": "dict",
+       "items": [
+        "'clean': ['extract']",
+        "'validate': ['extract']",
+        "'features': ['clean', 'validate']",
+        "'train': ['features']",
+        "'evaluate': ['train']",
+        "'report': ['clean', 'evaluate']"
+       ],
+       "ref": 1
+      },
+      "kahn": {
+       "r": "kahn",
+       "t": "function"
+      },
+      "hours": {
+       "r": "{'extract': 2, 'clean': 3, 'validate': 1, 'features': 4, 't…",
+       "t": "dict",
+       "items": [
+        "'extract': 2",
+        "'clean': 3",
+        "'validate': 1",
+        "'features': 4",
+        "'train': 6",
+        "'evaluate': 1",
+        "'report': 2"
+       ],
+       "ref": 2
+      },
+      "finish": {
+       "r": "{'extract': 2, 'clean': 5, 'validate': 3, 'features': 9, 't…",
+       "t": "dict",
+       "items": [
+        "'extract': 2",
+        "'clean': 5",
+        "'validate': 3",
+        "'features': 9",
+        "'train': 15",
+        "'evaluate': 16",
+        "'report': 18"
+       ],
+       "ref": 3
+      },
+      "task": {
+       "r": "'validate'",
+       "t": "str"
+      },
+      "t": {
+       "r": "3",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": "extract 2\nclean 5\nvalidate 3\n"
+  },
+  {
+   "line": 6,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "deps": {
+       "r": "{'clean': ['extract'], 'validate': ['extract'], 'features':…",
+       "t": "dict",
+       "items": [
+        "'clean': ['extract']",
+        "'validate': ['extract']",
+        "'features': ['clean', 'validate']",
+        "'train': ['features']",
+        "'evaluate': ['train']",
+        "'report': ['clean', 'evaluate']"
+       ],
+       "ref": 1
+      },
+      "kahn": {
+       "r": "kahn",
+       "t": "function"
+      },
+      "hours": {
+       "r": "{'extract': 2, 'clean': 3, 'validate': 1, 'features': 4, 't…",
+       "t": "dict",
+       "items": [
+        "'extract': 2",
+        "'clean': 3",
+        "'validate': 1",
+        "'features': 4",
+        "'train': 6",
+        "'evaluate': 1",
+        "'report': 2"
+       ],
+       "ref": 2
+      },
+      "finish": {
+       "r": "{'extract': 2, 'clean': 5, 'validate': 3, 'features': 9, 't…",
+       "t": "dict",
+       "items": [
+        "'extract': 2",
+        "'clean': 5",
+        "'validate': 3",
+        "'features': 9",
+        "'train': 15",
+        "'evaluate': 16",
+        "'report': 18"
+       ],
+       "ref": 3
+      },
+      "task": {
+       "r": "'features'",
+       "t": "str"
+      },
+      "t": {
+       "r": "9",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": "extract 2\nclean 5\nvalidate 3\n"
+  },
+  {
+   "line": 7,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "deps": {
+       "r": "{'clean': ['extract'], 'validate': ['extract'], 'features':…",
+       "t": "dict",
+       "items": [
+        "'clean': ['extract']",
+        "'validate': ['extract']",
+        "'features': ['clean', 'validate']",
+        "'train': ['features']",
+        "'evaluate': ['train']",
+        "'report': ['clean', 'evaluate']"
+       ],
+       "ref": 1
+      },
+      "kahn": {
+       "r": "kahn",
+       "t": "function"
+      },
+      "hours": {
+       "r": "{'extract': 2, 'clean': 3, 'validate': 1, 'features': 4, 't…",
+       "t": "dict",
+       "items": [
+        "'extract': 2",
+        "'clean': 3",
+        "'validate': 1",
+        "'features': 4",
+        "'train': 6",
+        "'evaluate': 1",
+        "'report': 2"
+       ],
+       "ref": 2
+      },
+      "finish": {
+       "r": "{'extract': 2, 'clean': 5, 'validate': 3, 'features': 9, 't…",
+       "t": "dict",
+       "items": [
+        "'extract': 2",
+        "'clean': 5",
+        "'validate': 3",
+        "'features': 9",
+        "'train': 15",
+        "'evaluate': 16",
+        "'report': 18"
+       ],
+       "ref": 3
+      },
+      "task": {
+       "r": "'features'",
+       "t": "str"
+      },
+      "t": {
+       "r": "9",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": "extract 2\nclean 5\nvalidate 3\nfeatures 9\n"
+  },
+  {
+   "line": 6,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "deps": {
+       "r": "{'clean': ['extract'], 'validate': ['extract'], 'features':…",
+       "t": "dict",
+       "items": [
+        "'clean': ['extract']",
+        "'validate': ['extract']",
+        "'features': ['clean', 'validate']",
+        "'train': ['features']",
+        "'evaluate': ['train']",
+        "'report': ['clean', 'evaluate']"
+       ],
+       "ref": 1
+      },
+      "kahn": {
+       "r": "kahn",
+       "t": "function"
+      },
+      "hours": {
+       "r": "{'extract': 2, 'clean': 3, 'validate': 1, 'features': 4, 't…",
+       "t": "dict",
+       "items": [
+        "'extract': 2",
+        "'clean': 3",
+        "'validate': 1",
+        "'features': 4",
+        "'train': 6",
+        "'evaluate': 1",
+        "'report': 2"
+       ],
+       "ref": 2
+      },
+      "finish": {
+       "r": "{'extract': 2, 'clean': 5, 'validate': 3, 'features': 9, 't…",
+       "t": "dict",
+       "items": [
+        "'extract': 2",
+        "'clean': 5",
+        "'validate': 3",
+        "'features': 9",
+        "'train': 15",
+        "'evaluate': 16",
+        "'report': 18"
+       ],
+       "ref": 3
+      },
+      "task": {
+       "r": "'train'",
+       "t": "str"
+      },
+      "t": {
+       "r": "15",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": "extract 2\nclean 5\nvalidate 3\nfeatures 9\n"
+  },
+  {
+   "line": 7,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "deps": {
+       "r": "{'clean': ['extract'], 'validate': ['extract'], 'features':…",
+       "t": "dict",
+       "items": [
+        "'clean': ['extract']",
+        "'validate': ['extract']",
+        "'features': ['clean', 'validate']",
+        "'train': ['features']",
+        "'evaluate': ['train']",
+        "'report': ['clean', 'evaluate']"
+       ],
+       "ref": 1
+      },
+      "kahn": {
+       "r": "kahn",
+       "t": "function"
+      },
+      "hours": {
+       "r": "{'extract': 2, 'clean': 3, 'validate': 1, 'features': 4, 't…",
+       "t": "dict",
+       "items": [
+        "'extract': 2",
+        "'clean': 3",
+        "'validate': 1",
+        "'features': 4",
+        "'train': 6",
+        "'evaluate': 1",
+        "'report': 2"
+       ],
+       "ref": 2
+      },
+      "finish": {
+       "r": "{'extract': 2, 'clean': 5, 'validate': 3, 'features': 9, 't…",
+       "t": "dict",
+       "items": [
+        "'extract': 2",
+        "'clean': 5",
+        "'validate': 3",
+        "'features': 9",
+        "'train': 15",
+        "'evaluate': 16",
+        "'report': 18"
+       ],
+       "ref": 3
+      },
+      "task": {
+       "r": "'train'",
+       "t": "str"
+      },
+      "t": {
+       "r": "15",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": "extract 2\nclean 5\nvalidate 3\nfeatures 9\ntrain 15\n"
+  },
+  {
+   "line": 6,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "deps": {
+       "r": "{'clean': ['extract'], 'validate': ['extract'], 'features':…",
+       "t": "dict",
+       "items": [
+        "'clean': ['extract']",
+        "'validate': ['extract']",
+        "'features': ['clean', 'validate']",
+        "'train': ['features']",
+        "'evaluate': ['train']",
+        "'report': ['clean', 'evaluate']"
+       ],
+       "ref": 1
+      },
+      "kahn": {
+       "r": "kahn",
+       "t": "function"
+      },
+      "hours": {
+       "r": "{'extract': 2, 'clean': 3, 'validate': 1, 'features': 4, 't…",
+       "t": "dict",
+       "items": [
+        "'extract': 2",
+        "'clean': 3",
+        "'validate': 1",
+        "'features': 4",
+        "'train': 6",
+        "'evaluate': 1",
+        "'report': 2"
+       ],
+       "ref": 2
+      },
+      "finish": {
+       "r": "{'extract': 2, 'clean': 5, 'validate': 3, 'features': 9, 't…",
+       "t": "dict",
+       "items": [
+        "'extract': 2",
+        "'clean': 5",
+        "'validate': 3",
+        "'features': 9",
+        "'train': 15",
+        "'evaluate': 16",
+        "'report': 18"
+       ],
+       "ref": 3
+      },
+      "task": {
+       "r": "'evaluate'",
+       "t": "str"
+      },
+      "t": {
+       "r": "16",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": "extract 2\nclean 5\nvalidate 3\nfeatures 9\ntrain 15\n"
+  },
+  {
+   "line": 7,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "deps": {
+       "r": "{'clean': ['extract'], 'validate': ['extract'], 'features':…",
+       "t": "dict",
+       "items": [
+        "'clean': ['extract']",
+        "'validate': ['extract']",
+        "'features': ['clean', 'validate']",
+        "'train': ['features']",
+        "'evaluate': ['train']",
+        "'report': ['clean', 'evaluate']"
+       ],
+       "ref": 1
+      },
+      "kahn": {
+       "r": "kahn",
+       "t": "function"
+      },
+      "hours": {
+       "r": "{'extract': 2, 'clean': 3, 'validate': 1, 'features': 4, 't…",
+       "t": "dict",
+       "items": [
+        "'extract': 2",
+        "'clean': 3",
+        "'validate': 1",
+        "'features': 4",
+        "'train': 6",
+        "'evaluate': 1",
+        "'report': 2"
+       ],
+       "ref": 2
+      },
+      "finish": {
+       "r": "{'extract': 2, 'clean': 5, 'validate': 3, 'features': 9, 't…",
+       "t": "dict",
+       "items": [
+        "'extract': 2",
+        "'clean': 5",
+        "'validate': 3",
+        "'features': 9",
+        "'train': 15",
+        "'evaluate': 16",
+        "'report': 18"
+       ],
+       "ref": 3
+      },
+      "task": {
+       "r": "'evaluate'",
+       "t": "str"
+      },
+      "t": {
+       "r": "16",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": "extract 2\nclean 5\nvalidate 3\nfeatures 9\ntrain 15\nevaluate 16\n"
+  },
+  {
+   "line": 6,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "deps": {
+       "r": "{'clean': ['extract'], 'validate': ['extract'], 'features':…",
+       "t": "dict",
+       "items": [
+        "'clean': ['extract']",
+        "'validate': ['extract']",
+        "'features': ['clean', 'validate']",
+        "'train': ['features']",
+        "'evaluate': ['train']",
+        "'report': ['clean', 'evaluate']"
+       ],
+       "ref": 1
+      },
+      "kahn": {
+       "r": "kahn",
+       "t": "function"
+      },
+      "hours": {
+       "r": "{'extract': 2, 'clean': 3, 'validate': 1, 'features': 4, 't…",
+       "t": "dict",
+       "items": [
+        "'extract': 2",
+        "'clean': 3",
+        "'validate': 1",
+        "'features': 4",
+        "'train': 6",
+        "'evaluate': 1",
+        "'report': 2"
+       ],
+       "ref": 2
+      },
+      "finish": {
+       "r": "{'extract': 2, 'clean': 5, 'validate': 3, 'features': 9, 't…",
+       "t": "dict",
+       "items": [
+        "'extract': 2",
+        "'clean': 5",
+        "'validate': 3",
+        "'features': 9",
+        "'train': 15",
+        "'evaluate': 16",
+        "'report': 18"
+       ],
+       "ref": 3
+      },
+      "task": {
+       "r": "'report'",
+       "t": "str"
+      },
+      "t": {
+       "r": "18",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": "extract 2\nclean 5\nvalidate 3\nfeatures 9\ntrain 15\nevaluate 16\n"
+  },
+  {
+   "line": 7,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "deps": {
+       "r": "{'clean': ['extract'], 'validate': ['extract'], 'features':…",
+       "t": "dict",
+       "items": [
+        "'clean': ['extract']",
+        "'validate': ['extract']",
+        "'features': ['clean', 'validate']",
+        "'train': ['features']",
+        "'evaluate': ['train']",
+        "'report': ['clean', 'evaluate']"
+       ],
+       "ref": 1
+      },
+      "kahn": {
+       "r": "kahn",
+       "t": "function"
+      },
+      "hours": {
+       "r": "{'extract': 2, 'clean': 3, 'validate': 1, 'features': 4, 't…",
+       "t": "dict",
+       "items": [
+        "'extract': 2",
+        "'clean': 3",
+        "'validate': 1",
+        "'features': 4",
+        "'train': 6",
+        "'evaluate': 1",
+        "'report': 2"
+       ],
+       "ref": 2
+      },
+      "finish": {
+       "r": "{'extract': 2, 'clean': 5, 'validate': 3, 'features': 9, 't…",
+       "t": "dict",
+       "items": [
+        "'extract': 2",
+        "'clean': 5",
+        "'validate': 3",
+        "'features': 9",
+        "'train': 15",
+        "'evaluate': 16",
+        "'report': 18"
+       ],
+       "ref": 3
+      },
+      "task": {
+       "r": "'report'",
+       "t": "str"
+      },
+      "t": {
+       "r": "18",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": "extract 2\nclean 5\nvalidate 3\nfeatures 9\ntrain 15\nevaluate 16\nreport 18\n"
+  },
+  {
+   "line": 6,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "deps": {
+       "r": "{'clean': ['extract'], 'validate': ['extract'], 'features':…",
+       "t": "dict",
+       "items": [
+        "'clean': ['extract']",
+        "'validate': ['extract']",
+        "'features': ['clean', 'validate']",
+        "'train': ['features']",
+        "'evaluate': ['train']",
+        "'report': ['clean', 'evaluate']"
+       ],
+       "ref": 1
+      },
+      "kahn": {
+       "r": "kahn",
+       "t": "function"
+      },
+      "hours": {
+       "r": "{'extract': 2, 'clean': 3, 'validate': 1, 'features': 4, 't…",
+       "t": "dict",
+       "items": [
+        "'extract': 2",
+        "'clean': 3",
+        "'validate': 1",
+        "'features': 4",
+        "'train': 6",
+        "'evaluate': 1",
+        "'report': 2"
+       ],
+       "ref": 2
+      },
+      "finish": {
+       "r": "{'extract': 2, 'clean': 5, 'validate': 3, 'features': 9, 't…",
+       "t": "dict",
+       "items": [
+        "'extract': 2",
+        "'clean': 5",
+        "'validate': 3",
+        "'features': 9",
+        "'train': 15",
+        "'evaluate': 16",
+        "'report': 18"
+       ],
+       "ref": 3
+      },
+      "task": {
+       "r": "'report'",
+       "t": "str"
+      },
+      "t": {
+       "r": "18",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": "extract 2\nclean 5\nvalidate 3\nfeatures 9\ntrain 15\nevaluate 16\nreport 18\n"
+  },
+  {
+   "line": 8,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "deps": {
+       "r": "{'clean': ['extract'], 'validate': ['extract'], 'features':…",
+       "t": "dict",
+       "items": [
+        "'clean': ['extract']",
+        "'validate': ['extract']",
+        "'features': ['clean', 'validate']",
+        "'train': ['features']",
+        "'evaluate': ['train']",
+        "'report': ['clean', 'evaluate']"
+       ],
+       "ref": 1
+      },
+      "kahn": {
+       "r": "kahn",
+       "t": "function"
+      },
+      "hours": {
+       "r": "{'extract': 2, 'clean': 3, 'validate': 1, 'features': 4, 't…",
+       "t": "dict",
+       "items": [
+        "'extract': 2",
+        "'clean': 3",
+        "'validate': 1",
+        "'features': 4",
+        "'train': 6",
+        "'evaluate': 1",
+        "'report': 2"
+       ],
+       "ref": 2
+      },
+      "finish": {
+       "r": "{'extract': 2, 'clean': 5, 'validate': 3, 'features': 9, 't…",
+       "t": "dict",
+       "items": [
+        "'extract': 2",
+        "'clean': 5",
+        "'validate': 3",
+        "'features': 9",
+        "'train': 15",
+        "'evaluate': 16",
+        "'report': 18"
+       ],
+       "ref": 3
+      },
+      "task": {
+       "r": "'report'",
+       "t": "str"
+      },
+      "t": {
+       "r": "18",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": "extract 2\nclean 5\nvalidate 3\nfeatures 9\ntrain 15\nevaluate 16\nreport 18\npipeline done after 18 hours\n"
+  }
+ ],
+ "base": [
+  {
+   "func": "",
+   "vars": {
+    "deps": {
+     "r": "{'clean': ['extract'], 'validate': ['extract'], 'features':…",
+     "t": "dict",
+     "items": [
+      "'clean': ['extract']",
+      "'validate': ['extract']",
+      "'features': ['clean', 'validate']",
+      "'train': ['features']",
+      "'evaluate': ['train']",
+      "'report': ['clean', 'evaluate']"
+     ],
+     "ref": 1
+    },
+    "kahn": {
+     "r": "kahn",
+     "t": "function"
+    }
+   }
+  }
+ ]
+}

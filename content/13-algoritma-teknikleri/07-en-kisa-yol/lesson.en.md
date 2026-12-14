@@ -116,6 +116,10 @@ def bellman_ford(graph, start):
 print(dict(sorted(bellman_ford(negative, "S").items())))
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: bellman -->
+
 ```text
 {'A': 0, 'B': 4, 'C': 4, 'S': 0}
 {'A': 0, 'B': 4, 'C': 3, 'S': 0}

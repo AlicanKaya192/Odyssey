@@ -71,6 +71,10 @@ nn = nearest_neighbour(cities)
 print(nn, round(tour_length(nn, cities), 1))
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: yakin-komsu -->
+
 ```text
 [0, 8, 2, 3, 6, 7, 1, 4, 5] 232.9
 ```

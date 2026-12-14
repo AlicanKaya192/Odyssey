@@ -162,6 +162,10 @@ for task, t in finish.items():
 print("pipeline done after", max(finish.values()), "hours")
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: sure -->
+
 ```text
 extract 2
 clean 5

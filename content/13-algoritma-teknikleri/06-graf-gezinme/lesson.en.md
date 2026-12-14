@@ -130,6 +130,10 @@ def dfs(graph, node, visited, order):
 print(dfs(graph, "ada", set(), []))
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: dfs -->
+
 ```text
 ['ada', 'bora', 'cem', 'deniz', 'ece', 'fuat']
 ```

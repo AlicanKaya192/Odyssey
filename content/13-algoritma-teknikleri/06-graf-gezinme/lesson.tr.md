@@ -130,6 +130,10 @@ def dfs(graph, node, visited, order):
 print(dfs(graph, "ada", set(), []))
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: dfs -->
+
 ```text
 ['ada', 'bora', 'cem', 'deniz', 'ece', 'fuat']
 ```

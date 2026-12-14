@@ -184,6 +184,10 @@ def rabin_karp(text, pattern, base=256, mod=1_000_000_007):
 print(rabin_karp("abracadabra", "abra"))
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: rabin-karp -->
+
 ```text
 [0, 7]
 ```

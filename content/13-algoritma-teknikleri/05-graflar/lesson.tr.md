@@ -70,6 +70,10 @@ for node in sorted(graph):
     print(node, sorted(graph[node]))
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: komsuluk -->
+
 ```text
 ada ['bora', 'cem']
 bora ['ada', 'cem', 'deniz']

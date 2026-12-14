@@ -175,6 +175,10 @@ print(tree)
 print("total", sum(w for _, _, w in tree), "of", sum(w for w, _, _ in edges))
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: kruskal -->
+
 ```text
 True False
 False

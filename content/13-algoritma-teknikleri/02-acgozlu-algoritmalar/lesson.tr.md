@@ -127,6 +127,10 @@ def greedy_whole(items, capacity):
 print(fractional(items, 50), greedy_whole(items, 50))
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: kesirli-sirt -->
+
 ```text
 240.0 160
 ```

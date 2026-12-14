@@ -178,6 +178,10 @@ print(tree)
 print("total", sum(w for _, _, w in tree), "of", sum(w for w, _, _ in edges))
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: kruskal -->
+
 ```text
 True False
 False

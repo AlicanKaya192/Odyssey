@@ -161,6 +161,10 @@ for task, t in finish.items():
 print("pipeline done after", max(finish.values()), "hours")
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: sure -->
+
 ```text
 extract 2
 clean 5

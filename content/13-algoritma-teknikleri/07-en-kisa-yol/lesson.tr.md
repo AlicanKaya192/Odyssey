@@ -116,6 +116,10 @@ def bellman_ford(graph, start):
 print(dict(sorted(bellman_ford(negative, "S").items())))
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: bellman -->
+
 ```text
 {'A': 0, 'B': 4, 'C': 4, 'S': 0}
 {'A': 0, 'B': 4, 'C': 3, 'S': 0}

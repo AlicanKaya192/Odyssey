@@ -72,6 +72,10 @@ for node in sorted(graph):
     print(node, sorted(graph[node]))
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: komsuluk -->
+
 ```text
 ada ['bora', 'cem']
 bora ['ada', 'cem', 'deniz']

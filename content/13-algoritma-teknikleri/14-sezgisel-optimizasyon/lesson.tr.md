@@ -69,6 +69,10 @@ nn = nearest_neighbour(cities)
 print(nn, round(tour_length(nn, cities), 1))
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: yakin-komsu -->
+
 ```text
 [0, 8, 2, 3, 6, 7, 1, 4, 5] 232.9
 ```
