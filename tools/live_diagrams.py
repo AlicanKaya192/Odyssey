@@ -307,6 +307,7 @@ def _trace_in(derlenmis, code: str, setup: str, namespace: dict) -> tuple[list[d
     komut = statement_lines(code)
 
     def anlik(frame) -> dict:
+        ilk = frame
         cerceveler = []
         while frame is not None:
             if not _skipped(frame.f_code):
@@ -321,6 +322,10 @@ def _trace_in(derlenmis, code: str, setup: str, namespace: dict) -> tuple[list[d
                 })
             frame = frame.f_back
         cerceveler.reverse()
+        # Başka iş parçacığında çalışan fonksiyonun (TestClient isteği) altında
+        # programın kendisi yok; programın adları yine en dışta görünsün.
+        if (not cerceveler or cerceveler[0]["func"]) and ilk.f_globals is namespace:
+            cerceveler.insert(0, {"func": "", "vars": _frame_vars(namespace, refs)})
         return {"stack": cerceveler, "out": out.getvalue()}
 
     def yerel(frame, olay, arg):
