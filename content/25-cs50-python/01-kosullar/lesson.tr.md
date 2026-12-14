@@ -357,6 +357,10 @@ print(is_even(4), is_even(7))
 print(4 % 2 == 0)
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: cift-mi -->
+
 ```text
 $ python parity.py
 True False

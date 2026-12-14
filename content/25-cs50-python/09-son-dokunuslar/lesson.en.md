@@ -194,6 +194,10 @@ if __name__ == "__main__":
     main()
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: global-bakiye -->
+
 ```text
 $ python bank.py
 Balance: 0

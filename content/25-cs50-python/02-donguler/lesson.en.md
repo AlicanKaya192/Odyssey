@@ -49,6 +49,10 @@ while i != 0:
     i = i - 1
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: geri-sayim -->
+
 ```text
 $ python cat.py
 meow

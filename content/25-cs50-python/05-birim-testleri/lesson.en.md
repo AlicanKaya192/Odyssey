@@ -129,6 +129,10 @@ if __name__ == "__main__":
     main()
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: assert-test -->
+
 With the buggy `calculator.py`:
 
 ```text

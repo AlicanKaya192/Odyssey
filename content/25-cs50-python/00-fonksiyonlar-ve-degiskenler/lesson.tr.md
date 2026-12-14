@@ -348,6 +348,10 @@ print("$50.00".removeprefix("$"))
 print("15%".removesuffix("%"))
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: metotlar -->
+
 ```text
 $ python methods.py
 hello, world

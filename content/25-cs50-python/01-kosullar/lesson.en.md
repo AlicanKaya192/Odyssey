@@ -361,6 +361,10 @@ print(is_even(4), is_even(7))
 print(4 % 2 == 0)
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: cift-mi -->
+
 ```text
 $ python parity.py
 True False

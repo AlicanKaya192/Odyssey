@@ -354,6 +354,10 @@ for result in data["results"]:
     print(result["trackName"])
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: json-oku -->
+
 ```text
 $ python itunes.py
 {

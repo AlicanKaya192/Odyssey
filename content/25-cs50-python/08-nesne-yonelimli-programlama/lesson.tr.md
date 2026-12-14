@@ -912,6 +912,10 @@ total = Vault(galleons, sickles, knuts)
 print(total)
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: kasa -->
+
 ```text
 $ python vault.py
 100 Galleons, 50 Sickles, 25 Knuts

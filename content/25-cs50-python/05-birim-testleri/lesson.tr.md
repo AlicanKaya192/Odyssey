@@ -129,6 +129,10 @@ if __name__ == "__main__":
     main()
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: assert-test -->
+
 Hatalı `calculator.py` ile:
 
 ```text

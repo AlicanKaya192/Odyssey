@@ -194,6 +194,10 @@ if __name__ == "__main__":
     main()
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: global-bakiye -->
+
 ```text
 $ python bank.py
 Balance: 0

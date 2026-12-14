@@ -352,6 +352,10 @@ print("$50.00".removeprefix("$"))
 print("15%".removesuffix("%"))
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: metotlar -->
+
 ```text
 $ python methods.py
 hello, world

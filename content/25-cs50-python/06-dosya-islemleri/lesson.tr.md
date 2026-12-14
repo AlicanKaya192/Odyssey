@@ -313,6 +313,10 @@ for student in sorted(students, key=lambda student: student["name"]):
     print(f"{student['name']} is in {student['house']}")
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: ogrenci-csv -->
+
 Çıktı aynı. Bina adına göre sıralamak için `student["house"]` yeter.
 
 ### Alanın içinde virgül

@@ -316,6 +316,10 @@ for student in sorted(students, key=lambda student: student["name"]):
     print(f"{student['name']} is in {student['house']}")
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: ogrenci-csv -->
+
 The output is the same. To sort by house, `student["house"]` is enough.
 
 ### A comma inside a field

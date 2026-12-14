@@ -918,6 +918,10 @@ total = Vault(galleons, sickles, knuts)
 print(total)
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: kasa -->
+
 ```text
 $ python vault.py
 100 Galleons, 50 Sickles, 25 Knuts
