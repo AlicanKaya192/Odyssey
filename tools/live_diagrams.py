@@ -30,21 +30,78 @@ SOURCE_NAME = "<canli>"
 LANGUAGES = ("tr", "en")
 # Uzun bir şema okuyanı yorar; bu sınırı aşan örnek kısaltılmalı.
 MAX_STEPS = 40
+# Hazırlık (önceki bloklardaki tanımlar) kısa kalmalı.
+MAX_SETUP_LINES = 25
 REPR_CHARS = 60
+
+
+# Kutu kutu gösterilecek en çok eleman; fazlası "…" ile kısalır.
+MAX_ITEMS = 12
+# Tabloda (DataFrame) gösterilecek en çok satır ve sütun.
+MAX_ROWS, MAX_COLS = 6, 6
+
+
+def _short(metin: str) -> str:
+    metin = " ".join(metin.split())
+    return metin if len(metin) <= REPR_CHARS else metin[: REPR_CHARS - 1] + "…"
+
+
+def _items(values) -> list[str]:
+    elemanlar = [_short(repr(item)) for item in list(values)[:MAX_ITEMS]]
+    return elemanlar + (["…"] if len(values) > MAX_ITEMS else [])
+
+
+def _library_value(value) -> dict | None:
+    """pandas ve numpy değerleri: tek satırlık metin yerine tablo ya da kutular.
+
+    Bunların `repr`'i çok satırlı; tek satıra sığdırılınca okunmuyordu.
+    Kütüphane içe aktarılmıyor, türün adına bakılıyor.
+    """
+    modul, ad = type(value).__module__.split(".")[0], type(value).__name__
+    if modul == "pandas" and ad == "DataFrame":
+        satir, sutun = value.shape
+        parca = value.iloc[:MAX_ROWS, :MAX_COLS]
+        return {"r": f"DataFrame {satir}×{sutun}", "t": ad, "table": {
+            "cols": [_short(str(c)) for c in parca.columns],
+            "index": [_short(str(i)) for i in parca.index],
+            "rows": [[_short(repr(v) if isinstance(v, str) else str(v)) for v in row] for row in parca.itertuples(index=False)],
+            "more": satir > MAX_ROWS or sutun > MAX_COLS}}
+    if modul == "pandas" and ad == "Series":
+        etiketler = [f"{_short(str(i))}: {_short(str(v))}" for i, v in list(value.items())[:MAX_ITEMS]]
+        return {"r": f"Series ({len(value)})", "t": ad,
+                "items": etiketler + (["…"] if len(value) > MAX_ITEMS else [])}
+    if modul == "numpy" and getattr(value, "ndim", None) == 0:
+        # numpy sayısı: `np.float64(5.0)` yerine `5.0`.
+        return {"r": _short(str(value)), "t": ad}
+    if modul == "numpy" and ad == "ndarray":
+        if value.ndim == 1:
+            return {"r": _short(repr(value)), "t": ad, "items": [_short(str(v)) for v in value[:MAX_ITEMS]]
+                    + (["…"] if value.size > MAX_ITEMS else [])}
+        if value.ndim == 2:
+            parca = value[:MAX_ROWS, :MAX_COLS]
+            return {"r": f"array {value.shape[0]}×{value.shape[1]}", "t": ad, "table": {
+                "cols": [], "index": [],
+                "rows": [[_short(str(v)) for v in row] for row in parca],
+                "more": value.shape[0] > MAX_ROWS or value.shape[1] > MAX_COLS}}
+    return None
 
 
 def _value(value, refs: dict[int, int]) -> dict:
     """Bir değerin şemada gösterilecek hâli: metin, tür, elemanlar, kimlik."""
-    if callable(value) and hasattr(value, "__name__"):
+    if isinstance(value, type):
+        return {"r": value.__name__, "t": "class"}
+    if callable(value) and hasattr(value, "__name__") and not hasattr(value, "shape"):
         return {"r": value.__name__, "t": "function"}
-    metin = repr(value)
-    if len(metin) > REPR_CHARS:
-        metin = metin[: REPR_CHARS - 1] + "…"
-    sonuc = {"r": metin, "t": type(value).__name__}
+    kutuphane = _library_value(value)
+    if kutuphane is not None:
+        return kutuphane
+    sonuc = {"r": _short(repr(value)), "t": type(value).__name__}
     if isinstance(value, (list, tuple)):
-        sonuc["items"] = [repr(item) for item in value]
+        sonuc["items"] = _items(value)
     elif isinstance(value, dict):
-        sonuc["items"] = [f"{key!r}: {item!r}" for key, item in value.items()]
+        sonuc["items"] = [f"{key!r}: {item!r}" for key, item in list(value.items())[:MAX_ITEMS]]
+        if len(value) > MAX_ITEMS:
+            sonuc["items"].append("…")
     # Değişebilir kaplar kimlik alır: iki ad aynı listeyi gösteriyorsa
     # şema bunu aynı numarayla belli eder.
     if isinstance(value, (list, dict, set)):
@@ -60,12 +117,17 @@ def _frame_vars(names: dict, refs: dict[int, int]) -> dict:
     }
 
 
-def trace(code: str) -> list[dict]:
-    """Kodu çalıştırıp adımları döndürür.
+def trace(code: str, setup: str = "") -> tuple[list[dict], list[dict]]:
+    """Kodu çalıştırıp (başlangıç çerçeveleri, adımlar) döndürür.
 
     Python bir satırı çalıştırmadan **önce** haber veriyor. Şemada ise bir
     adım "bu satır çalıştı, sonuç bu" demeli. Bu yüzden her olayın durumu bir
     sonraki olaydan (son adımda programın bitişinden) alınıyor.
+
+    `setup` (hazırlık): dersin önceki bloklarında tanımlanan adlar. Ders kodu
+    çoğu zaman parça parça yazılıyor (`df`, `X_train` önceki blokta); hazırlık
+    izlenmeden ve çıktısı gösterilmeden önce çalışır, oynatılan yalnızca
+    dersin bloğudur. Başlangıç çerçevesi hazırlığın bıraktığı adlardır.
     """
     derlenmis = compile(code, SOURCE_NAME, "exec")
     namespace: dict = {"__name__": "__main__"}
@@ -73,6 +135,10 @@ def trace(code: str) -> list[dict]:
     refs: dict[int, int] = {}
     olaylar: list[dict] = []
     durumlar: list[dict] = []
+    if setup:
+        with contextlib.redirect_stdout(io.StringIO()):
+            exec(compile(setup, "<hazirlik>", "exec"), namespace)
+    baslangic = [{"func": "", "vars": _frame_vars(namespace, refs)}] if setup else []
 
     def anlik(frame) -> dict:
         cerceveler = []
@@ -89,8 +155,16 @@ def trace(code: str) -> list[dict]:
 
     def yerel(frame, olay, arg):
         if olay == "line" and frame.f_lineno >= 1:
+            # Aynı çerçevede aynı satır arka arkaya: liste kavraması
+            # (`[a for a in areas]`) Python 3.12'den beri satır içinde
+            # çalışıyor ve her tur yeni bir olay üretiyordu. Tek adım sayılır;
+            # adımın sonucu kavrama bitince alınır.
+            onceki = olaylar[-1] if olaylar else None
+            if (onceki is not None and "kind" not in onceki
+                    and onceki["line"] == frame.f_lineno and onceki["_f"] == id(frame)):
+                return yerel
             durumlar.append(anlik(frame))
-            olaylar.append({"line": frame.f_lineno})
+            olaylar.append({"line": frame.f_lineno, "_f": id(frame)})
         elif olay == "return" and frame.f_code.co_name != "<module>":
             durumlar.append(anlik(frame))
             olaylar.append({"line": frame.f_lineno, "kind": "return",
@@ -110,7 +184,9 @@ def trace(code: str) -> list[dict]:
     bitis = {"stack": [{"func": "", "vars": _frame_vars(namespace, refs)}],
              "out": out.getvalue()}
     sonraki = durumlar[1:] + [bitis]
-    return [{**olay, **durum} for olay, durum in zip(olaylar, sonraki)]
+    adimlar = [{**{k: v for k, v in olay.items() if k != "_f"}, **durum}
+               for olay, durum in zip(olaylar, sonraki)]
+    return baslangic, adimlar
 
 
 def _localized(value) -> set[str]:
@@ -166,9 +242,19 @@ def lesson_problems(path: Path, data: dict) -> list[str]:
     return sorunlar
 
 
+def setup_for(data: dict) -> str:
+    return "\n".join(data.get("setup", []))
+
+
+def run(data: dict, language: str) -> tuple[list[dict], list[dict]]:
+    return trace("\n".join(code_for(data, language)), setup_for(data))
+
+
 def problems(data: dict, steps: list[dict]) -> list[str]:
     """Notların adımlarla tuttuğunu denetler; sorun listesi."""
     sorunlar = []
+    if len(data.get("setup", [])) > MAX_SETUP_LINES:
+        sorunlar.append(f"hazırlık {len(data['setup'])} satır; en çok {MAX_SETUP_LINES}")
     notes = data.get("notes", [])
     if len(steps) > MAX_STEPS:
         sorunlar.append(f"{len(steps)} adım; en çok {MAX_STEPS} olmalı, örneği kısalt")
@@ -233,17 +319,18 @@ def check_all(only: Path | None = None) -> list[str]:
         yer = path.relative_to(CONTENT).as_posix()
         try:
             data = _load(path)
-            steps = trace("\n".join(code_for(data, "tr")))
-            diger = trace("\n".join(code_for(data, "en")))
+            base, steps = run(data, "tr")
+            diger = run(data, "en")[1]
         except ModuleNotFoundError:
             data = _load(path)
-            steps = diger = data.get("steps", [])
+            base, steps = data.get("base", []), data.get("steps", [])
+            diger = steps
         except Exception as exc:  # noqa: BLE001 - yazarın örneği her türlü bozulabilir
             sorunlar.append(f"{yer}: çalıştırılamadı ({type(exc).__name__}: {exc})")
             continue
         if diger != steps:
             sorunlar.append(f"{yer}: İngilizce kod başka adımlar üretiyor; iki dilde yalnızca yorumlar farklı olmalı")
-        if data.get("steps") != steps:
+        if data.get("steps") != steps or data.get("base", []) != base:
             sorunlar.append(f"{yer}: kayıtlı adımlar eski; `python tools/live_diagrams.py` çalıştır")
         sorunlar.extend(f"{yer}: {sorun}" for sorun in problems(data, steps))
         sorunlar.extend(f"{yer}: {sorun}" for sorun in lesson_problems(path, data))
@@ -252,7 +339,11 @@ def check_all(only: Path | None = None) -> list[str]:
 
 def _write(path: Path) -> None:
     data = _load(path)
-    data["steps"] = trace("\n".join(code_for(data, "tr")))
+    base, data["steps"] = run(data, "tr")
+    if base:
+        data["base"] = base
+    else:
+        data.pop("base", None)
     metin = json.dumps(data, ensure_ascii=False, indent=1) + "\n"
     path.write_bytes(metin.encode("utf-8"))
 
@@ -260,7 +351,10 @@ def _write(path: Path) -> None:
 def _show(path: Path) -> None:
     data = _load(path)
     kod = code_for(data, "tr")
-    for index, step in enumerate(trace("\n".join(kod)), start=1):
+    base, steps = run(data, "tr")
+    if base:
+        print("hazırlıktan: " + ", ".join(f"{ad}={d['r']}" for ad, d in base[0]["vars"].items()))
+    for index, step in enumerate(steps, start=1):
         tur = " (return " + step["value"] + ")" if step.get("kind") == "return" else ""
         degiskenler = ", ".join(f"{ad}={deger['r']}" for ad, deger in _vars_after(step).items())
         print(f"{index:>2}. satır {step['line']}: {kod[step['line'] - 1].strip()}{tur}")

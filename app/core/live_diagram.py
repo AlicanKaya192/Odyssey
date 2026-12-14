@@ -58,7 +58,8 @@ def _payload(data: dict, language: str, texts: dict) -> dict:
                 "explain": _pick(soru.get("explain"), language),
             }
         notlar.append(kayit)
-    return {"steps": data.get("steps", []), "notes": notlar, "t": texts, "types": bool(data.get("types")),
+    return {"steps": data.get("steps", []), "base": data.get("base", []), "notes": notlar, "t": texts,
+            "types": bool(data.get("types")),
             "indexes": bool(data.get("indexes"))}
 
 
@@ -196,8 +197,9 @@ PLAYER_SCRIPT = """
 
     // Adımdan sonra görünen çerçeveler: en dıştaki program, içteki
     // çağrılar sırayla. Her çerçevede aynı listeyi gösteren adlar birlikte.
+    // Başlangıçta (-1) dersin önceki bloklarından hazır gelen adlar.
     function frames(i) {
-      return i < 0 ? [] : steps[i].stack;
+      return i < 0 ? data.base : steps[i].stack;
     }
     function valueOf(i, name) {
       var fs = frames(i);
@@ -207,6 +209,20 @@ PLAYER_SCRIPT = """
 
     function valueHtml(v, focus) {
       if (v.t === 'function') return '<span class="kutu fn">' + esc(T.func) + ' ' + esc(v.r) + '</span>';
+      if (v.t === 'class') return '<span class="kutu fn">' + esc(T.cls) + ' ' + esc(v.r) + '</span>';
+      if (v.table) {
+        var tb = v.table, head = '';
+        if (tb.cols.length) {
+          head = '<tr>' + (tb.index.length ? '<th></th>' : '') +
+                 tb.cols.map(function (c) { return '<th>' + esc(c) + '</th>'; }).join('') + '</tr>';
+        }
+        var body = tb.rows.map(function (r, j) {
+          return '<tr>' + (tb.index.length ? '<th>' + esc(tb.index[j]) + '</th>' : '') +
+                 r.map(function (c) { return '<td>' + esc(c) + '</td>'; }).join('') + '</tr>';
+        }).join('');
+        return '<span class="tablo-ad">' + esc(v.r) + '</span><table class="tablo">' + head + body + '</table>' +
+               (tb.more ? '<span class="tur">…</span>' : '');
+      }
       if (v.items) {
         var cells = v.items.map(function (it, j) {
           var on = focus && (focus.index === j || (focus.index === undefined && j >= focus.from && j < focus.to));
@@ -236,7 +252,7 @@ PLAYER_SCRIPT = """
         });
         if (depth > 0) html += '<div class="cerceve"><div class="cerceve-ad">' + esc(fill(T.inside, {name: f.func})) + '</div>';
         rows.forEach(function (row) {
-          var prev = shownStep > 0 ? valueOf(shownStep - 1, row.names[0]) : null;
+          var prev = shownStep >= 0 ? valueOf(shownStep - 1, row.names[0]) : null;
           var changed = !prev || prev.r !== row.v.r;
           var cls = 'satir' + (changed && shownStep >= 0 ? ' degisti' : '');
           var old = prev && changed && !row.v.items && row.v.t !== 'function'
@@ -450,7 +466,7 @@ PLAYER_SCRIPT = """
 
 TEXT_KEYS = (
     "title", "vars", "output", "restart", "prev", "play", "pause", "next", "step",
-    "start", "show", "right", "wrong", "line", "inside", "same", "func",
+    "start", "show", "right", "wrong", "line", "inside", "same", "func", "cls",
     "no_vars", "no_output",
 )
 
