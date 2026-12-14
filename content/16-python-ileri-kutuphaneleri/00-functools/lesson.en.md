@@ -232,6 +232,10 @@ print(describe("hi"))
 print(describe(True))
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: tur-gore -->
+
 ```text
 integer 5
 list of 2

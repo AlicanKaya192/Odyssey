@@ -32,6 +32,10 @@ del a
 print("after del")
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: sayac -->
+
 ```text
 2
 3

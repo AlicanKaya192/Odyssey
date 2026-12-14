@@ -33,6 +33,10 @@ except ValueError as error:
     print("caught", error)
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: giris-cikis -->
+
 ```text
 enter a
 inside a

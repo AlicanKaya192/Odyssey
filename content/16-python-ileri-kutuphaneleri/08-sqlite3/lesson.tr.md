@@ -54,6 +54,10 @@ named = "SELECT name FROM users WHERE name = :n"
 print(conn.execute(named, {"n": "ada"}).fetchall())
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: enjeksiyon -->
+
 ```text
 [('ada',), ('alan',)]
 []

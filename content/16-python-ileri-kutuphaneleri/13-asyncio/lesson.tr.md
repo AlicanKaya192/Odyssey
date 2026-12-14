@@ -28,6 +28,10 @@ async def main():
 asyncio.run(main())
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: bekleme -->
+
 ```text
 coroutine
 4

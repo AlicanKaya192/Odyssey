@@ -28,6 +28,10 @@ async def main():
 asyncio.run(main())
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: bekleme -->
+
 ```text
 coroutine
 4

@@ -34,6 +34,10 @@ except ValueError as error:
     print("caught", error)
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: giris-cikis -->
+
 ```text
 enter a
 inside a

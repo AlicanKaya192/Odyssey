@@ -54,6 +54,10 @@ named = "SELECT name FROM users WHERE name = :n"
 print(conn.execute(named, {"n": "ada"}).fetchall())
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: enjeksiyon -->
+
 ```text
 [('ada',), ('alan',)]
 []

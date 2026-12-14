@@ -76,6 +76,10 @@ for value in [[1, 2], (1, 2), "ab", {"a": 1}, {1, 2}, 5, range(3)]:
           isinstance(value, Sequence), isinstance(value, Mapping))
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: soyut-tur -->
+
 ```text
 list True True False
 tuple True True False

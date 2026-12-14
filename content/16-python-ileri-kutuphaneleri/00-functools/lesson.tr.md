@@ -230,6 +230,10 @@ print(describe("hi"))
 print(describe(True))
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: tur-gore -->
+
 ```text
 integer 5
 list of 2

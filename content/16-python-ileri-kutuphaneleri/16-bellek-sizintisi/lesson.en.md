@@ -31,6 +31,10 @@ del a
 print("after del")
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: sayac -->
+
 ```text
 2
 3

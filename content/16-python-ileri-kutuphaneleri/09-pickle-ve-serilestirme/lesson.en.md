@@ -26,6 +26,10 @@ except TypeError as error:
     print("json:", error)
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: pickle-json -->
+
 ```text
 bytes True
 tuple date

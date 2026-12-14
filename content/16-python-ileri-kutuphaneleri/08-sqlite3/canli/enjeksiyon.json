@@ -1,0 +1,368 @@
+{
+ "code": [
+  "import sqlite3",
+  "",
+  "conn = sqlite3.connect(\":memory:\")",
+  "conn.execute(\"CREATE TABLE users (name TEXT, admin INTEGER)\")",
+  "conn.execute(\"INSERT INTO users VALUES ('ada', 1), ('alan', 0)\")",
+  "name = \"x' OR '1'='1\"",
+  "unsafe = f\"SELECT name FROM users WHERE name = '{name}'\"",
+  "print(conn.execute(unsafe).fetchall())",
+  "print(conn.execute(\"SELECT name FROM users WHERE name = ?\", (name,)).fetchall())",
+  "named = \"SELECT name FROM users WHERE name = :n\"",
+  "print(conn.execute(named, {\"n\": \"ada\"}).fetchall())"
+ ],
+ "notes": [
+  {
+   "line": 1,
+   "what": {
+    "tr": "`sqlite3` içe aktarılır.",
+    "en": "`sqlite3` is imported."
+   },
+   "why": {
+    "tr": "SQLite, tek dosyada (ya da bellekte) çalışan küçük bir veritabanıdır. `sqlite3` onu Python'dan kullanmaya yarar.",
+    "en": "SQLite is a small database that works in a single file (or in memory). `sqlite3` lets Python use it."
+   }
+  },
+  {
+   "line": 3,
+   "what": {
+    "tr": "`conn` bellekte geçici bir veritabanına bağlantı olur.",
+    "en": "`conn` becomes a connection to a temporary database in memory."
+   },
+   "why": {
+    "tr": "`\":memory:\"` veriyi diske değil belleğe koyar; program bitince kaybolur. Deneme için uygun.",
+    "en": "`\":memory:\"` keeps the data in memory, not on disk; it disappears when the program ends. Good for trying things."
+   }
+  },
+  {
+   "line": 4,
+   "what": {
+    "tr": "`users` tablosu kurulur: `name` ve `admin` sütunları.",
+    "en": "The `users` table is created with the columns `name` and `admin`."
+   }
+  },
+  {
+   "line": 5,
+   "what": {
+    "tr": "Tabloya iki satır eklenir: `ada` (admin 1) ve `alan` (admin 0).",
+    "en": "Two rows are added to the table: `ada` (admin 1) and `alan` (admin 0)."
+   }
+  },
+  {
+   "line": 6,
+   "what": {
+    "tr": "`name` `\"x' OR '1'='1\"` olur.",
+    "en": "`name` becomes `\"x' OR '1'='1\"`."
+   },
+   "why": {
+    "tr": "Bu, kötü niyetli birinin bir forma yazabileceği bir metin: içinde tırnak ve `OR` var.",
+    "en": "This is text that a malicious person could type into a form: it has a quote and an `OR` in it."
+   }
+  },
+  {
+   "line": 7,
+   "what": {
+    "tr": "`unsafe` sorgusu, `name` metni doğrudan içine yapıştırılarak kurulur: `SELECT name FROM users WHERE name = 'x' OR '1'='1'`.",
+    "en": "The query `unsafe` is built by pasting the `name` text straight into it: `SELECT name FROM users WHERE name = 'x' OR '1'='1'`."
+   },
+   "why": {
+    "tr": "Sorgu artık \"adı `x` olan ya da `'1'='1'` olan\" diyor. `'1'='1'` her satır için doğru olduğundan koşul hepsini seçer. Buna SQL enjeksiyonu denir.",
+    "en": "The query now says \"the name is `x` or `'1'='1'`\". Since `'1'='1'` is true for every row, the condition picks them all. This is called SQL injection."
+   }
+  },
+  {
+   "line": 8,
+   "what": {
+    "tr": "Sorgu çalışır ve ekrana `[('ada',), ('alan',)]` yazılır: iki kullanıcının adı da döndü.",
+    "en": "The query runs and the screen shows `[('ada',), ('alan',)]`: both user names came back."
+   },
+   "why": {
+    "tr": "Saldırgan hiçbir ada sahip olmadan bütün tabloyu okudu.",
+    "en": "The attacker read the whole table without knowing any name."
+   },
+   "ask": {
+    "type": "out",
+    "choices": [
+     "[('ada',), ('alan',)]",
+     "[]",
+     "[('alan',)]"
+    ],
+    "q": {
+     "tr": "Bu satır ekrana ne yazar?",
+     "en": "What does this line show?"
+    },
+    "explain": {
+     "tr": "Metin sorguya yapıştırıldığı için `OR '1'='1'` sorgunun parçası oldu ve her satır eşleşti.",
+     "en": "The text was pasted into the query, so `OR '1'='1'` became part of the query and every row matched."
+    }
+   }
+  },
+  {
+   "line": 9,
+   "what": {
+    "tr": "Aynı metin bu kez `?` yer tutucusuyla gönderilir; ekrana `[]` yazılır.",
+    "en": "The same text is sent this time with a `?` placeholder; the screen shows `[]`."
+   },
+   "why": {
+    "tr": "`?` yerine konan değer yalnızca bir değer olarak taşınır, sorgunun parçası olmaz. Adı tam olarak `x' OR '1'='1` olan kullanıcı yok, bu yüzden sonuç boş.",
+    "en": "A value put in place of `?` is carried only as a value and never becomes part of the query. No user is named exactly `x' OR '1'='1`, so the result is empty."
+   },
+   "ask": {
+    "type": "out",
+    "choices": [
+     "[]",
+     "[('ada',), ('alan',)]",
+     "[('alan',)]"
+    ],
+    "q": {
+     "tr": "Bu satır ekrana ne yazar?",
+     "en": "What does this line show?"
+    },
+    "explain": {
+     "tr": "Parametreli sorguda metin sorgu olarak değil, aranacak ad olarak okunur. Böyle bir ad yok: `[]`.",
+     "en": "In a parametrized query the text is read as the name to look for, not as part of the query. There is no such name: `[]`."
+    }
+   }
+  },
+  {
+   "line": 10,
+   "what": {
+    "tr": "`named` adlandırılmış yer tutucu `:n` içeren bir sorgu metni olur.",
+    "en": "`named` becomes a query text with the named placeholder `:n`."
+   },
+   "why": {
+    "tr": "`:n` yerine hangi değerin geleceğini sözlükle söyleriz; çok parametreli sorgularda `?` sırasını karıştırmaktan kurtarır.",
+    "en": "We say with a dictionary which value goes in place of `:n`; with many parameters it saves you from mixing up the order of `?`."
+   }
+  },
+  {
+   "line": 11,
+   "what": {
+    "tr": "`{\"n\": \"ada\"}` ile sorgu çalışır; ekrana `[('ada',)]` yazılır.",
+    "en": "The query runs with `{\"n\": \"ada\"}`; the screen shows `[('ada',)]`."
+   },
+   "why": {
+    "tr": "Değer yine sorgudan ayrı gönderildi; yalnızca adı `ada` olan satır döndü.",
+    "en": "The value was again sent apart from the query; only the row named `ada` came back."
+   }
+  }
+ ],
+ "steps": [
+  {
+   "line": 1,
+   "stack": [
+    {
+     "func": "",
+     "vars": {}
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 3,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "conn": {
+       "r": "Connection",
+       "t": "Connection",
+       "items": [],
+       "ref": 1
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 4,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "conn": {
+       "r": "Connection",
+       "t": "Connection",
+       "items": [],
+       "ref": 1
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 5,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "conn": {
+       "r": "Connection",
+       "t": "Connection",
+       "items": [],
+       "ref": 1
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 6,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "conn": {
+       "r": "Connection",
+       "t": "Connection",
+       "items": [],
+       "ref": 1
+      },
+      "name": {
+       "r": "\"x' OR '1'='1\"",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 7,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "conn": {
+       "r": "Connection",
+       "t": "Connection",
+       "items": [],
+       "ref": 1
+      },
+      "name": {
+       "r": "\"x' OR '1'='1\"",
+       "t": "str"
+      },
+      "unsafe": {
+       "r": "\"SELECT name FROM users WHERE name = 'x' OR '1'='1'\"",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 8,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "conn": {
+       "r": "Connection",
+       "t": "Connection",
+       "items": [],
+       "ref": 1
+      },
+      "name": {
+       "r": "\"x' OR '1'='1\"",
+       "t": "str"
+      },
+      "unsafe": {
+       "r": "\"SELECT name FROM users WHERE name = 'x' OR '1'='1'\"",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": "[('ada',), ('alan',)]\n"
+  },
+  {
+   "line": 9,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "conn": {
+       "r": "Connection",
+       "t": "Connection",
+       "items": [],
+       "ref": 1
+      },
+      "name": {
+       "r": "\"x' OR '1'='1\"",
+       "t": "str"
+      },
+      "unsafe": {
+       "r": "\"SELECT name FROM users WHERE name = 'x' OR '1'='1'\"",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": "[('ada',), ('alan',)]\n[]\n"
+  },
+  {
+   "line": 10,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "conn": {
+       "r": "Connection",
+       "t": "Connection",
+       "items": [],
+       "ref": 1
+      },
+      "name": {
+       "r": "\"x' OR '1'='1\"",
+       "t": "str"
+      },
+      "unsafe": {
+       "r": "\"SELECT name FROM users WHERE name = 'x' OR '1'='1'\"",
+       "t": "str"
+      },
+      "named": {
+       "r": "'SELECT name FROM users WHERE name = :n'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": "[('ada',), ('alan',)]\n[]\n"
+  },
+  {
+   "line": 11,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "conn": {
+       "r": "Connection",
+       "t": "Connection",
+       "items": [],
+       "ref": 1
+      },
+      "name": {
+       "r": "\"x' OR '1'='1\"",
+       "t": "str"
+      },
+      "unsafe": {
+       "r": "\"SELECT name FROM users WHERE name = 'x' OR '1'='1'\"",
+       "t": "str"
+      },
+      "named": {
+       "r": "'SELECT name FROM users WHERE name = :n'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": "[('ada',), ('alan',)]\n[]\n[('ada',)]\n"
+  }
+ ]
+}

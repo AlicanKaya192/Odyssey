@@ -32,6 +32,10 @@ p = Point(1, 2)
 print(p, p == Point(1, 2), p.x + p.y)
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: nokta -->
+
 ```text
 True False
 Point(x=1, y=2) True 3
