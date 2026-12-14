@@ -35,6 +35,10 @@ def evaluate(rows):
 print("clean batch:", evaluate(make_customers(2000)))
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: temiz-parti -->
+
 ```text
 clean batch: 0.79
 ```

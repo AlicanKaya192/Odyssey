@@ -72,6 +72,10 @@ for test in [test_feature_order, test_basic_plan_is_zero]:
     print(test.__name__, "passed")
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: ozellik-testleri -->
+
 ```text
 test_feature_order passed
 test_basic_plan_is_zero passed

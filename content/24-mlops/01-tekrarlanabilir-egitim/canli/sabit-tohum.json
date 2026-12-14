@@ -1,0 +1,2837 @@
+{
+ "code": [
+  "for attempt in [1, 2, 3]:",
+  "    X_train, X_test, y_train, y_test = train_test_split(",
+  "        X, y, test_size=0.25, random_state=0)",
+  "    model = RandomForestClassifier(n_estimators=50, random_state=0)",
+  "    model.fit(X_train, y_train)",
+  "    print(\"attempt\", attempt, \"accuracy:\", round(model.score(X_test, y_test), 3))"
+ ],
+ "setup": [
+  "import math, random",
+  "def make_customers(n, seed=7, month=0):",
+  "    rng, shift, rows = random.Random(f\"{seed}-{month}\"), min(month, 6) / 6, []",
+  "    fee_w, calls_w = (0.04, 0.9) if month < 4 else (0.15, 0.1)",
+  "    for i in range(n):",
+  "        plan = \"pro\" if rng.random() < 0.4 else \"basic\"",
+  "        row = {\"id\": f\"C{month:02d}-{i + 1:05d}\", \"tenure\": rng.randint(1, 72),",
+  "               \"monthly_fee\": round(max(5.0, rng.gauss((45.0 if plan == \"pro\" else 20.0) + 6 * shift, 4)), 2),",
+  "               \"support_calls\": min(10, int(rng.expovariate(1 / (1.2 + shift)))),",
+  "               \"usage_hours\": round(max(0.0, rng.gauss(32 - 10 * shift, 9)), 1), \"plan\": plan}",
+  "        score = (0.3 - 0.06 * row[\"tenure\"] + fee_w * (row[\"monthly_fee\"] - 30)",
+  "                 + calls_w * row[\"support_calls\"] - 0.09 * (row[\"usage_hours\"] - 30))",
+  "        row[\"churned\"] = 1 if rng.random() < 1 / (1 + math.exp(-score)) else 0",
+  "        rows.append(row)",
+  "    return rows",
+  "NUMERIC = [\"tenure\", \"monthly_fee\", \"support_calls\", \"usage_hours\"]",
+  "from sklearn.ensemble import RandomForestClassifier",
+  "from sklearn.model_selection import train_test_split",
+  "def to_xy(rows):",
+  "    X = [[r[c] for c in NUMERIC] + [1 if r[\"plan\"] == \"pro\" else 0] for r in rows]",
+  "    y = [r[\"churned\"] for r in rows]",
+  "    return X, y",
+  "X, y = to_xy(make_customers(2000))"
+ ],
+ "notes": [
+  {
+   "line": 1,
+   "what": {
+    "tr": "`attempt` 1 olur: ilk deneme başlar.",
+    "en": "`attempt` becomes 1: the first attempt starts."
+   },
+   "why": {
+    "tr": "Aynı kodu üç kez çalıştıracağız. Tohum sabit olduğu için üçünün de aynı sonucu vermesi gerekir.",
+    "en": "We will run the same code three times. Because the seed is fixed, all three should give the same result."
+   }
+  },
+  {
+   "line": 2,
+   "what": {
+    "tr": "2000 müşteri, `random_state=0` ile eğitim (`X_train`, `y_train`) ve test (`X_test`, `y_test`) olarak ikiye bölünür; dörtte biri teste ayrılır.",
+    "en": "The 2000 customers are split into training (`X_train`, `y_train`) and test (`X_test`, `y_test`) parts with `random_state=0`; a quarter goes to the test."
+   },
+   "why": {
+    "tr": "`random_state` bölmenin tohumu. Tohum aynı kalırsa hangi müşterinin hangi tarafa düşeceği de her seferinde aynı olur.",
+    "en": "`random_state` is the seed of the split. If it stays the same, which customer lands on which side is the same every time."
+   }
+  },
+  {
+   "line": 4,
+   "what": {
+    "tr": "50 ağaçlı bir `RandomForestClassifier` kurulur; henüz öğrenmemiştir.",
+    "en": "A `RandomForestClassifier` with 50 trees is created; it has not learned anything yet."
+   },
+   "why": {
+    "tr": "Orman, ağaçları kurarken rastgele seçim yapar. Buradaki `random_state=0` o seçimleri sabitler: ikinci tohum bu.",
+    "en": "A forest makes random choices while building its trees. `random_state=0` here fixes those choices: this is the second seed."
+   }
+  },
+  {
+   "line": 5,
+   "what": {
+    "tr": "`fit` ormanı eğitim verisiyle eğitir.",
+    "en": "`fit` trains the forest on the training data."
+   },
+   "why": {
+    "tr": "Bu satırın içinde de rastgelelik var, ama tohum sayesinde her çalıştırmada aynı ağaçlar kurulur.",
+    "en": "There is randomness inside this line too, but thanks to the seed the same trees are built on every run."
+   }
+  },
+  {
+   "line": 6,
+   "what": {
+    "tr": "Test verisinde doğruluk 0,768 çıkar.",
+    "en": "The accuracy on the test data is 0.768."
+   },
+   "why": {
+    "tr": "Doğruluk, doğru tahmin edilen müşterilerin payıdır. Bu sayıyı sonraki denemelerle karşılaştıracağız.",
+    "en": "Accuracy is the share of customers predicted correctly. We will compare this number with the next attempts."
+   }
+  },
+  {
+   "line": 1,
+   "what": {
+    "tr": "`attempt` 2 olur: ikinci deneme başlar.",
+    "en": "`attempt` becomes 2: the second attempt starts."
+   }
+  },
+  {
+   "line": 2,
+   "what": {
+    "tr": "Bölme yeniden yapılır; tohum aynı olduğu için `X_train` ve `X_test` ilk denemedekiyle aynı müşterileri taşır.",
+    "en": "The split is done again; because the seed is the same, `X_train` and `X_test` hold the same customers as in the first attempt."
+   }
+  },
+  {
+   "line": 4,
+   "what": {
+    "tr": "Yeni bir orman kurulur; `random_state=0` yine aynıdır.",
+    "en": "A new forest is created; `random_state=0` is the same again."
+   }
+  },
+  {
+   "line": 5,
+   "what": {
+    "tr": "Orman aynı veriyle ve aynı tohumla eğitilir.",
+    "en": "The forest is trained with the same data and the same seed."
+   }
+  },
+  {
+   "line": 6,
+   "what": {
+    "tr": "İkinci denemede de doğruluk 0,768 çıkar.",
+    "en": "The second attempt also gives an accuracy of 0.768."
+   },
+   "why": {
+    "tr": "Veri, bölme ve orman aynı olunca sonuç da aynıdır. Sabit tohumun amacı bu.",
+    "en": "When the data, the split and the forest are the same, the result is the same. That is the point of a fixed seed."
+   },
+   "ask": {
+    "type": "out",
+    "choices": [
+     "attempt 2 accuracy: 0.741",
+     "attempt 2 accuracy: 0.768",
+     "attempt 2 accuracy: 0.793"
+    ],
+    "q": {
+     "tr": "İlk deneme 0,768 verdi. Aynı kod ikinci kez çalışınca ekrana ne yazar?",
+     "en": "The first attempt gave 0.768. What does the screen show when the same code runs a second time?"
+    },
+    "explain": {
+     "tr": "Her iki tohum da sabit olduğu için hiçbir şey değişmez: bölme ve ağaçlar aynıdır, sonuç da aynı çıkar.",
+     "en": "Both seeds are fixed, so nothing changes: the split and the trees are the same, and so is the result."
+    }
+   }
+  },
+  {
+   "line": 1,
+   "what": {
+    "tr": "`attempt` 3 olur: üçüncü deneme başlar.",
+    "en": "`attempt` becomes 3: the third attempt starts."
+   }
+  },
+  {
+   "line": 2,
+   "what": {
+    "tr": "Bölme üçüncü kez yapılır; yine aynı müşteriler aynı yerlere düşer.",
+    "en": "The split is done a third time; the same customers land in the same places again."
+   }
+  },
+  {
+   "line": 4,
+   "what": {
+    "tr": "Üçüncü orman kurulur.",
+    "en": "A third forest is created."
+   }
+  },
+  {
+   "line": 5,
+   "what": {
+    "tr": "Orman eğitilir.",
+    "en": "The forest is trained."
+   }
+  },
+  {
+   "line": 6,
+   "what": {
+    "tr": "Üçüncü denemede de doğruluk 0,768: üç deneme birebir aynı.",
+    "en": "The third attempt is 0.768 as well: all three attempts are exactly the same."
+   },
+   "why": {
+    "tr": "Tohum olmasaydı her denemede başka bir sayı çıkardı ve hangisinin doğru olduğunu bilemezdik.",
+    "en": "Without the seeds each attempt would print a different number and we could not tell which one is right."
+   }
+  },
+  {
+   "line": 1,
+   "what": {
+    "tr": "Liste bitti; döngü sona erer.",
+    "en": "The list is finished; the loop ends."
+   }
+  }
+ ],
+ "steps": [
+  {
+   "line": 1,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_customers": {
+       "r": "make_customers",
+       "t": "function"
+      },
+      "NUMERIC": {
+       "r": "['tenure', 'monthly_fee', 'support_calls', 'usage_hours']",
+       "t": "list",
+       "items": [
+        "'tenure'",
+        "'monthly_fee'",
+        "'support_calls'",
+        "'usage_hours'"
+       ],
+       "ref": 1
+      },
+      "RandomForestClassifier": {
+       "r": "RandomForestClassifier",
+       "t": "class"
+      },
+      "train_test_split": {
+       "r": "train_test_split",
+       "t": "function"
+      },
+      "to_xy": {
+       "r": "to_xy",
+       "t": "function"
+      },
+      "X": {
+       "r": "[[67, 15.78, 1, 47.6, 0], [71, 40.15, 1, 30.1, 1], [25, 22.…",
+       "t": "list",
+       "items": [
+        "[67, 15.78, 1, 47.6, 0]",
+        "[71, 40.15, 1, 30.1, 1]",
+        "[25, 22.21, 3, 21.3, 0]",
+        "[42, 11.81, 0, 22.2, 0]",
+        "[6, 43.98, 0, 29.4, 1]",
+        "[66, 20.87, 0, 24.7, 0]",
+        "[24, 14.06, 0, 44.6, 0]",
+        "[57, 14.28, 0, 22.2, 0]",
+        "[37, 15.35, 1, 29.6, 0]",
+        "[23, 41.6, 0, 37.2, 1]",
+        "[72, 40.76, 0, 37.7, 1]",
+        "[23, 17.77, 0, 37.4, 0]",
+        "…"
+       ],
+       "ref": 2
+      },
+      "y": {
+       "r": "[0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0…",
+       "t": "list",
+       "items": [
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "…"
+       ],
+       "ref": 3
+      },
+      "attempt": {
+       "r": "1",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 2,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_customers": {
+       "r": "make_customers",
+       "t": "function"
+      },
+      "NUMERIC": {
+       "r": "['tenure', 'monthly_fee', 'support_calls', 'usage_hours']",
+       "t": "list",
+       "items": [
+        "'tenure'",
+        "'monthly_fee'",
+        "'support_calls'",
+        "'usage_hours'"
+       ],
+       "ref": 1
+      },
+      "RandomForestClassifier": {
+       "r": "RandomForestClassifier",
+       "t": "class"
+      },
+      "train_test_split": {
+       "r": "train_test_split",
+       "t": "function"
+      },
+      "to_xy": {
+       "r": "to_xy",
+       "t": "function"
+      },
+      "X": {
+       "r": "[[67, 15.78, 1, 47.6, 0], [71, 40.15, 1, 30.1, 1], [25, 22.…",
+       "t": "list",
+       "items": [
+        "[67, 15.78, 1, 47.6, 0]",
+        "[71, 40.15, 1, 30.1, 1]",
+        "[25, 22.21, 3, 21.3, 0]",
+        "[42, 11.81, 0, 22.2, 0]",
+        "[6, 43.98, 0, 29.4, 1]",
+        "[66, 20.87, 0, 24.7, 0]",
+        "[24, 14.06, 0, 44.6, 0]",
+        "[57, 14.28, 0, 22.2, 0]",
+        "[37, 15.35, 1, 29.6, 0]",
+        "[23, 41.6, 0, 37.2, 1]",
+        "[72, 40.76, 0, 37.7, 1]",
+        "[23, 17.77, 0, 37.4, 0]",
+        "…"
+       ],
+       "ref": 2
+      },
+      "y": {
+       "r": "[0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0…",
+       "t": "list",
+       "items": [
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "…"
+       ],
+       "ref": 3
+      },
+      "attempt": {
+       "r": "1",
+       "t": "int"
+      },
+      "X_train": {
+       "r": "[[67, 27.33, 0, 23.2, 0], [63, 20.68, 2, 28.8, 0], [62, 20.…",
+       "t": "list",
+       "items": [
+        "[67, 27.33, 0, 23.2, 0]",
+        "[63, 20.68, 2, 28.8, 0]",
+        "[62, 20.23, 1, 40.3, 0]",
+        "[13, 43.77, 1, 18.7, 1]",
+        "[30, 12.77, 1, 28.6, 0]",
+        "[4, 18.32, 1, 41.1, 0]",
+        "[42, 26.26, 1, 25.1, 0]",
+        "[56, 43.99, 0, 41.6, 1]",
+        "[67, 12.04, 2, 48.6, 0]",
+        "[16, 25.37, 0, 22.4, 0]",
+        "[62, 49.33, 0, 33.5, 1]",
+        "[55, 43.06, 0, 23.0, 1]",
+        "…"
+       ],
+       "ref": 4
+      },
+      "X_test": {
+       "r": "[[9, 44.84, 1, 18.1, 1], [7, 50.44, 0, 20.7, 1], [32, 17.57…",
+       "t": "list",
+       "items": [
+        "[9, 44.84, 1, 18.1, 1]",
+        "[7, 50.44, 0, 20.7, 1]",
+        "[32, 17.57, 0, 29.8, 0]",
+        "[59, 41.25, 0, 22.3, 1]",
+        "[66, 20.77, 1, 35.1, 0]",
+        "[67, 16.34, 0, 28.9, 0]",
+        "[46, 45.3, 0, 37.5, 1]",
+        "[34, 25.91, 0, 40.3, 0]",
+        "[5, 44.16, 0, 35.4, 1]",
+        "[14, 40.93, 0, 37.7, 1]",
+        "[10, 18.63, 0, 39.9, 0]",
+        "[14, 42.84, 2, 35.3, 1]",
+        "…"
+       ],
+       "ref": 5
+      },
+      "y_train": {
+       "r": "[0, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0, 0, 0, 0…",
+       "t": "list",
+       "items": [
+        "0",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "…"
+       ],
+       "ref": 6
+      },
+      "y_test": {
+       "r": "[1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 1, 1, 1…",
+       "t": "list",
+       "items": [
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "…"
+       ],
+       "ref": 7
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 4,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_customers": {
+       "r": "make_customers",
+       "t": "function"
+      },
+      "NUMERIC": {
+       "r": "['tenure', 'monthly_fee', 'support_calls', 'usage_hours']",
+       "t": "list",
+       "items": [
+        "'tenure'",
+        "'monthly_fee'",
+        "'support_calls'",
+        "'usage_hours'"
+       ],
+       "ref": 1
+      },
+      "RandomForestClassifier": {
+       "r": "RandomForestClassifier",
+       "t": "class"
+      },
+      "train_test_split": {
+       "r": "train_test_split",
+       "t": "function"
+      },
+      "to_xy": {
+       "r": "to_xy",
+       "t": "function"
+      },
+      "X": {
+       "r": "[[67, 15.78, 1, 47.6, 0], [71, 40.15, 1, 30.1, 1], [25, 22.…",
+       "t": "list",
+       "items": [
+        "[67, 15.78, 1, 47.6, 0]",
+        "[71, 40.15, 1, 30.1, 1]",
+        "[25, 22.21, 3, 21.3, 0]",
+        "[42, 11.81, 0, 22.2, 0]",
+        "[6, 43.98, 0, 29.4, 1]",
+        "[66, 20.87, 0, 24.7, 0]",
+        "[24, 14.06, 0, 44.6, 0]",
+        "[57, 14.28, 0, 22.2, 0]",
+        "[37, 15.35, 1, 29.6, 0]",
+        "[23, 41.6, 0, 37.2, 1]",
+        "[72, 40.76, 0, 37.7, 1]",
+        "[23, 17.77, 0, 37.4, 0]",
+        "…"
+       ],
+       "ref": 2
+      },
+      "y": {
+       "r": "[0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0…",
+       "t": "list",
+       "items": [
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "…"
+       ],
+       "ref": 3
+      },
+      "attempt": {
+       "r": "1",
+       "t": "int"
+      },
+      "X_train": {
+       "r": "[[67, 27.33, 0, 23.2, 0], [63, 20.68, 2, 28.8, 0], [62, 20.…",
+       "t": "list",
+       "items": [
+        "[67, 27.33, 0, 23.2, 0]",
+        "[63, 20.68, 2, 28.8, 0]",
+        "[62, 20.23, 1, 40.3, 0]",
+        "[13, 43.77, 1, 18.7, 1]",
+        "[30, 12.77, 1, 28.6, 0]",
+        "[4, 18.32, 1, 41.1, 0]",
+        "[42, 26.26, 1, 25.1, 0]",
+        "[56, 43.99, 0, 41.6, 1]",
+        "[67, 12.04, 2, 48.6, 0]",
+        "[16, 25.37, 0, 22.4, 0]",
+        "[62, 49.33, 0, 33.5, 1]",
+        "[55, 43.06, 0, 23.0, 1]",
+        "…"
+       ],
+       "ref": 4
+      },
+      "X_test": {
+       "r": "[[9, 44.84, 1, 18.1, 1], [7, 50.44, 0, 20.7, 1], [32, 17.57…",
+       "t": "list",
+       "items": [
+        "[9, 44.84, 1, 18.1, 1]",
+        "[7, 50.44, 0, 20.7, 1]",
+        "[32, 17.57, 0, 29.8, 0]",
+        "[59, 41.25, 0, 22.3, 1]",
+        "[66, 20.77, 1, 35.1, 0]",
+        "[67, 16.34, 0, 28.9, 0]",
+        "[46, 45.3, 0, 37.5, 1]",
+        "[34, 25.91, 0, 40.3, 0]",
+        "[5, 44.16, 0, 35.4, 1]",
+        "[14, 40.93, 0, 37.7, 1]",
+        "[10, 18.63, 0, 39.9, 0]",
+        "[14, 42.84, 2, 35.3, 1]",
+        "…"
+       ],
+       "ref": 5
+      },
+      "y_train": {
+       "r": "[0, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0, 0, 0, 0…",
+       "t": "list",
+       "items": [
+        "0",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "…"
+       ],
+       "ref": 6
+      },
+      "y_test": {
+       "r": "[1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 1, 1, 1…",
+       "t": "list",
+       "items": [
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "…"
+       ],
+       "ref": 7
+      },
+      "model": {
+       "r": "RandomForestClassifier(n_estimators=50, random_state=0)",
+       "t": "RandomForestClassifier"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 5,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_customers": {
+       "r": "make_customers",
+       "t": "function"
+      },
+      "NUMERIC": {
+       "r": "['tenure', 'monthly_fee', 'support_calls', 'usage_hours']",
+       "t": "list",
+       "items": [
+        "'tenure'",
+        "'monthly_fee'",
+        "'support_calls'",
+        "'usage_hours'"
+       ],
+       "ref": 1
+      },
+      "RandomForestClassifier": {
+       "r": "RandomForestClassifier",
+       "t": "class"
+      },
+      "train_test_split": {
+       "r": "train_test_split",
+       "t": "function"
+      },
+      "to_xy": {
+       "r": "to_xy",
+       "t": "function"
+      },
+      "X": {
+       "r": "[[67, 15.78, 1, 47.6, 0], [71, 40.15, 1, 30.1, 1], [25, 22.…",
+       "t": "list",
+       "items": [
+        "[67, 15.78, 1, 47.6, 0]",
+        "[71, 40.15, 1, 30.1, 1]",
+        "[25, 22.21, 3, 21.3, 0]",
+        "[42, 11.81, 0, 22.2, 0]",
+        "[6, 43.98, 0, 29.4, 1]",
+        "[66, 20.87, 0, 24.7, 0]",
+        "[24, 14.06, 0, 44.6, 0]",
+        "[57, 14.28, 0, 22.2, 0]",
+        "[37, 15.35, 1, 29.6, 0]",
+        "[23, 41.6, 0, 37.2, 1]",
+        "[72, 40.76, 0, 37.7, 1]",
+        "[23, 17.77, 0, 37.4, 0]",
+        "…"
+       ],
+       "ref": 2
+      },
+      "y": {
+       "r": "[0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0…",
+       "t": "list",
+       "items": [
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "…"
+       ],
+       "ref": 3
+      },
+      "attempt": {
+       "r": "1",
+       "t": "int"
+      },
+      "X_train": {
+       "r": "[[67, 27.33, 0, 23.2, 0], [63, 20.68, 2, 28.8, 0], [62, 20.…",
+       "t": "list",
+       "items": [
+        "[67, 27.33, 0, 23.2, 0]",
+        "[63, 20.68, 2, 28.8, 0]",
+        "[62, 20.23, 1, 40.3, 0]",
+        "[13, 43.77, 1, 18.7, 1]",
+        "[30, 12.77, 1, 28.6, 0]",
+        "[4, 18.32, 1, 41.1, 0]",
+        "[42, 26.26, 1, 25.1, 0]",
+        "[56, 43.99, 0, 41.6, 1]",
+        "[67, 12.04, 2, 48.6, 0]",
+        "[16, 25.37, 0, 22.4, 0]",
+        "[62, 49.33, 0, 33.5, 1]",
+        "[55, 43.06, 0, 23.0, 1]",
+        "…"
+       ],
+       "ref": 4
+      },
+      "X_test": {
+       "r": "[[9, 44.84, 1, 18.1, 1], [7, 50.44, 0, 20.7, 1], [32, 17.57…",
+       "t": "list",
+       "items": [
+        "[9, 44.84, 1, 18.1, 1]",
+        "[7, 50.44, 0, 20.7, 1]",
+        "[32, 17.57, 0, 29.8, 0]",
+        "[59, 41.25, 0, 22.3, 1]",
+        "[66, 20.77, 1, 35.1, 0]",
+        "[67, 16.34, 0, 28.9, 0]",
+        "[46, 45.3, 0, 37.5, 1]",
+        "[34, 25.91, 0, 40.3, 0]",
+        "[5, 44.16, 0, 35.4, 1]",
+        "[14, 40.93, 0, 37.7, 1]",
+        "[10, 18.63, 0, 39.9, 0]",
+        "[14, 42.84, 2, 35.3, 1]",
+        "…"
+       ],
+       "ref": 5
+      },
+      "y_train": {
+       "r": "[0, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0, 0, 0, 0…",
+       "t": "list",
+       "items": [
+        "0",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "…"
+       ],
+       "ref": 6
+      },
+      "y_test": {
+       "r": "[1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 1, 1, 1…",
+       "t": "list",
+       "items": [
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "…"
+       ],
+       "ref": 7
+      },
+      "model": {
+       "r": "RandomForestClassifier(n_estimators=50, random_state=0)",
+       "t": "RandomForestClassifier"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 6,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_customers": {
+       "r": "make_customers",
+       "t": "function"
+      },
+      "NUMERIC": {
+       "r": "['tenure', 'monthly_fee', 'support_calls', 'usage_hours']",
+       "t": "list",
+       "items": [
+        "'tenure'",
+        "'monthly_fee'",
+        "'support_calls'",
+        "'usage_hours'"
+       ],
+       "ref": 1
+      },
+      "RandomForestClassifier": {
+       "r": "RandomForestClassifier",
+       "t": "class"
+      },
+      "train_test_split": {
+       "r": "train_test_split",
+       "t": "function"
+      },
+      "to_xy": {
+       "r": "to_xy",
+       "t": "function"
+      },
+      "X": {
+       "r": "[[67, 15.78, 1, 47.6, 0], [71, 40.15, 1, 30.1, 1], [25, 22.…",
+       "t": "list",
+       "items": [
+        "[67, 15.78, 1, 47.6, 0]",
+        "[71, 40.15, 1, 30.1, 1]",
+        "[25, 22.21, 3, 21.3, 0]",
+        "[42, 11.81, 0, 22.2, 0]",
+        "[6, 43.98, 0, 29.4, 1]",
+        "[66, 20.87, 0, 24.7, 0]",
+        "[24, 14.06, 0, 44.6, 0]",
+        "[57, 14.28, 0, 22.2, 0]",
+        "[37, 15.35, 1, 29.6, 0]",
+        "[23, 41.6, 0, 37.2, 1]",
+        "[72, 40.76, 0, 37.7, 1]",
+        "[23, 17.77, 0, 37.4, 0]",
+        "…"
+       ],
+       "ref": 2
+      },
+      "y": {
+       "r": "[0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0…",
+       "t": "list",
+       "items": [
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "…"
+       ],
+       "ref": 3
+      },
+      "attempt": {
+       "r": "1",
+       "t": "int"
+      },
+      "X_train": {
+       "r": "[[67, 27.33, 0, 23.2, 0], [63, 20.68, 2, 28.8, 0], [62, 20.…",
+       "t": "list",
+       "items": [
+        "[67, 27.33, 0, 23.2, 0]",
+        "[63, 20.68, 2, 28.8, 0]",
+        "[62, 20.23, 1, 40.3, 0]",
+        "[13, 43.77, 1, 18.7, 1]",
+        "[30, 12.77, 1, 28.6, 0]",
+        "[4, 18.32, 1, 41.1, 0]",
+        "[42, 26.26, 1, 25.1, 0]",
+        "[56, 43.99, 0, 41.6, 1]",
+        "[67, 12.04, 2, 48.6, 0]",
+        "[16, 25.37, 0, 22.4, 0]",
+        "[62, 49.33, 0, 33.5, 1]",
+        "[55, 43.06, 0, 23.0, 1]",
+        "…"
+       ],
+       "ref": 4
+      },
+      "X_test": {
+       "r": "[[9, 44.84, 1, 18.1, 1], [7, 50.44, 0, 20.7, 1], [32, 17.57…",
+       "t": "list",
+       "items": [
+        "[9, 44.84, 1, 18.1, 1]",
+        "[7, 50.44, 0, 20.7, 1]",
+        "[32, 17.57, 0, 29.8, 0]",
+        "[59, 41.25, 0, 22.3, 1]",
+        "[66, 20.77, 1, 35.1, 0]",
+        "[67, 16.34, 0, 28.9, 0]",
+        "[46, 45.3, 0, 37.5, 1]",
+        "[34, 25.91, 0, 40.3, 0]",
+        "[5, 44.16, 0, 35.4, 1]",
+        "[14, 40.93, 0, 37.7, 1]",
+        "[10, 18.63, 0, 39.9, 0]",
+        "[14, 42.84, 2, 35.3, 1]",
+        "…"
+       ],
+       "ref": 5
+      },
+      "y_train": {
+       "r": "[0, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0, 0, 0, 0…",
+       "t": "list",
+       "items": [
+        "0",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "…"
+       ],
+       "ref": 6
+      },
+      "y_test": {
+       "r": "[1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 1, 1, 1…",
+       "t": "list",
+       "items": [
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "…"
+       ],
+       "ref": 7
+      },
+      "model": {
+       "r": "RandomForestClassifier(n_estimators=50, random_state=0)",
+       "t": "RandomForestClassifier"
+      }
+     }
+    }
+   ],
+   "out": "attempt 1 accuracy: 0.768\n"
+  },
+  {
+   "line": 1,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_customers": {
+       "r": "make_customers",
+       "t": "function"
+      },
+      "NUMERIC": {
+       "r": "['tenure', 'monthly_fee', 'support_calls', 'usage_hours']",
+       "t": "list",
+       "items": [
+        "'tenure'",
+        "'monthly_fee'",
+        "'support_calls'",
+        "'usage_hours'"
+       ],
+       "ref": 1
+      },
+      "RandomForestClassifier": {
+       "r": "RandomForestClassifier",
+       "t": "class"
+      },
+      "train_test_split": {
+       "r": "train_test_split",
+       "t": "function"
+      },
+      "to_xy": {
+       "r": "to_xy",
+       "t": "function"
+      },
+      "X": {
+       "r": "[[67, 15.78, 1, 47.6, 0], [71, 40.15, 1, 30.1, 1], [25, 22.…",
+       "t": "list",
+       "items": [
+        "[67, 15.78, 1, 47.6, 0]",
+        "[71, 40.15, 1, 30.1, 1]",
+        "[25, 22.21, 3, 21.3, 0]",
+        "[42, 11.81, 0, 22.2, 0]",
+        "[6, 43.98, 0, 29.4, 1]",
+        "[66, 20.87, 0, 24.7, 0]",
+        "[24, 14.06, 0, 44.6, 0]",
+        "[57, 14.28, 0, 22.2, 0]",
+        "[37, 15.35, 1, 29.6, 0]",
+        "[23, 41.6, 0, 37.2, 1]",
+        "[72, 40.76, 0, 37.7, 1]",
+        "[23, 17.77, 0, 37.4, 0]",
+        "…"
+       ],
+       "ref": 2
+      },
+      "y": {
+       "r": "[0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0…",
+       "t": "list",
+       "items": [
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "…"
+       ],
+       "ref": 3
+      },
+      "attempt": {
+       "r": "2",
+       "t": "int"
+      },
+      "X_train": {
+       "r": "[[67, 27.33, 0, 23.2, 0], [63, 20.68, 2, 28.8, 0], [62, 20.…",
+       "t": "list",
+       "items": [
+        "[67, 27.33, 0, 23.2, 0]",
+        "[63, 20.68, 2, 28.8, 0]",
+        "[62, 20.23, 1, 40.3, 0]",
+        "[13, 43.77, 1, 18.7, 1]",
+        "[30, 12.77, 1, 28.6, 0]",
+        "[4, 18.32, 1, 41.1, 0]",
+        "[42, 26.26, 1, 25.1, 0]",
+        "[56, 43.99, 0, 41.6, 1]",
+        "[67, 12.04, 2, 48.6, 0]",
+        "[16, 25.37, 0, 22.4, 0]",
+        "[62, 49.33, 0, 33.5, 1]",
+        "[55, 43.06, 0, 23.0, 1]",
+        "…"
+       ],
+       "ref": 4
+      },
+      "X_test": {
+       "r": "[[9, 44.84, 1, 18.1, 1], [7, 50.44, 0, 20.7, 1], [32, 17.57…",
+       "t": "list",
+       "items": [
+        "[9, 44.84, 1, 18.1, 1]",
+        "[7, 50.44, 0, 20.7, 1]",
+        "[32, 17.57, 0, 29.8, 0]",
+        "[59, 41.25, 0, 22.3, 1]",
+        "[66, 20.77, 1, 35.1, 0]",
+        "[67, 16.34, 0, 28.9, 0]",
+        "[46, 45.3, 0, 37.5, 1]",
+        "[34, 25.91, 0, 40.3, 0]",
+        "[5, 44.16, 0, 35.4, 1]",
+        "[14, 40.93, 0, 37.7, 1]",
+        "[10, 18.63, 0, 39.9, 0]",
+        "[14, 42.84, 2, 35.3, 1]",
+        "…"
+       ],
+       "ref": 5
+      },
+      "y_train": {
+       "r": "[0, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0, 0, 0, 0…",
+       "t": "list",
+       "items": [
+        "0",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "…"
+       ],
+       "ref": 6
+      },
+      "y_test": {
+       "r": "[1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 1, 1, 1…",
+       "t": "list",
+       "items": [
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "…"
+       ],
+       "ref": 7
+      },
+      "model": {
+       "r": "RandomForestClassifier(n_estimators=50, random_state=0)",
+       "t": "RandomForestClassifier"
+      }
+     }
+    }
+   ],
+   "out": "attempt 1 accuracy: 0.768\n"
+  },
+  {
+   "line": 2,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_customers": {
+       "r": "make_customers",
+       "t": "function"
+      },
+      "NUMERIC": {
+       "r": "['tenure', 'monthly_fee', 'support_calls', 'usage_hours']",
+       "t": "list",
+       "items": [
+        "'tenure'",
+        "'monthly_fee'",
+        "'support_calls'",
+        "'usage_hours'"
+       ],
+       "ref": 1
+      },
+      "RandomForestClassifier": {
+       "r": "RandomForestClassifier",
+       "t": "class"
+      },
+      "train_test_split": {
+       "r": "train_test_split",
+       "t": "function"
+      },
+      "to_xy": {
+       "r": "to_xy",
+       "t": "function"
+      },
+      "X": {
+       "r": "[[67, 15.78, 1, 47.6, 0], [71, 40.15, 1, 30.1, 1], [25, 22.…",
+       "t": "list",
+       "items": [
+        "[67, 15.78, 1, 47.6, 0]",
+        "[71, 40.15, 1, 30.1, 1]",
+        "[25, 22.21, 3, 21.3, 0]",
+        "[42, 11.81, 0, 22.2, 0]",
+        "[6, 43.98, 0, 29.4, 1]",
+        "[66, 20.87, 0, 24.7, 0]",
+        "[24, 14.06, 0, 44.6, 0]",
+        "[57, 14.28, 0, 22.2, 0]",
+        "[37, 15.35, 1, 29.6, 0]",
+        "[23, 41.6, 0, 37.2, 1]",
+        "[72, 40.76, 0, 37.7, 1]",
+        "[23, 17.77, 0, 37.4, 0]",
+        "…"
+       ],
+       "ref": 2
+      },
+      "y": {
+       "r": "[0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0…",
+       "t": "list",
+       "items": [
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "…"
+       ],
+       "ref": 3
+      },
+      "attempt": {
+       "r": "2",
+       "t": "int"
+      },
+      "X_train": {
+       "r": "[[67, 27.33, 0, 23.2, 0], [63, 20.68, 2, 28.8, 0], [62, 20.…",
+       "t": "list",
+       "items": [
+        "[67, 27.33, 0, 23.2, 0]",
+        "[63, 20.68, 2, 28.8, 0]",
+        "[62, 20.23, 1, 40.3, 0]",
+        "[13, 43.77, 1, 18.7, 1]",
+        "[30, 12.77, 1, 28.6, 0]",
+        "[4, 18.32, 1, 41.1, 0]",
+        "[42, 26.26, 1, 25.1, 0]",
+        "[56, 43.99, 0, 41.6, 1]",
+        "[67, 12.04, 2, 48.6, 0]",
+        "[16, 25.37, 0, 22.4, 0]",
+        "[62, 49.33, 0, 33.5, 1]",
+        "[55, 43.06, 0, 23.0, 1]",
+        "…"
+       ],
+       "ref": 8
+      },
+      "X_test": {
+       "r": "[[9, 44.84, 1, 18.1, 1], [7, 50.44, 0, 20.7, 1], [32, 17.57…",
+       "t": "list",
+       "items": [
+        "[9, 44.84, 1, 18.1, 1]",
+        "[7, 50.44, 0, 20.7, 1]",
+        "[32, 17.57, 0, 29.8, 0]",
+        "[59, 41.25, 0, 22.3, 1]",
+        "[66, 20.77, 1, 35.1, 0]",
+        "[67, 16.34, 0, 28.9, 0]",
+        "[46, 45.3, 0, 37.5, 1]",
+        "[34, 25.91, 0, 40.3, 0]",
+        "[5, 44.16, 0, 35.4, 1]",
+        "[14, 40.93, 0, 37.7, 1]",
+        "[10, 18.63, 0, 39.9, 0]",
+        "[14, 42.84, 2, 35.3, 1]",
+        "…"
+       ],
+       "ref": 9
+      },
+      "y_train": {
+       "r": "[0, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0, 0, 0, 0…",
+       "t": "list",
+       "items": [
+        "0",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "…"
+       ],
+       "ref": 10
+      },
+      "y_test": {
+       "r": "[1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 1, 1, 1…",
+       "t": "list",
+       "items": [
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "…"
+       ],
+       "ref": 11
+      },
+      "model": {
+       "r": "RandomForestClassifier(n_estimators=50, random_state=0)",
+       "t": "RandomForestClassifier"
+      }
+     }
+    }
+   ],
+   "out": "attempt 1 accuracy: 0.768\n"
+  },
+  {
+   "line": 4,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_customers": {
+       "r": "make_customers",
+       "t": "function"
+      },
+      "NUMERIC": {
+       "r": "['tenure', 'monthly_fee', 'support_calls', 'usage_hours']",
+       "t": "list",
+       "items": [
+        "'tenure'",
+        "'monthly_fee'",
+        "'support_calls'",
+        "'usage_hours'"
+       ],
+       "ref": 1
+      },
+      "RandomForestClassifier": {
+       "r": "RandomForestClassifier",
+       "t": "class"
+      },
+      "train_test_split": {
+       "r": "train_test_split",
+       "t": "function"
+      },
+      "to_xy": {
+       "r": "to_xy",
+       "t": "function"
+      },
+      "X": {
+       "r": "[[67, 15.78, 1, 47.6, 0], [71, 40.15, 1, 30.1, 1], [25, 22.…",
+       "t": "list",
+       "items": [
+        "[67, 15.78, 1, 47.6, 0]",
+        "[71, 40.15, 1, 30.1, 1]",
+        "[25, 22.21, 3, 21.3, 0]",
+        "[42, 11.81, 0, 22.2, 0]",
+        "[6, 43.98, 0, 29.4, 1]",
+        "[66, 20.87, 0, 24.7, 0]",
+        "[24, 14.06, 0, 44.6, 0]",
+        "[57, 14.28, 0, 22.2, 0]",
+        "[37, 15.35, 1, 29.6, 0]",
+        "[23, 41.6, 0, 37.2, 1]",
+        "[72, 40.76, 0, 37.7, 1]",
+        "[23, 17.77, 0, 37.4, 0]",
+        "…"
+       ],
+       "ref": 2
+      },
+      "y": {
+       "r": "[0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0…",
+       "t": "list",
+       "items": [
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "…"
+       ],
+       "ref": 3
+      },
+      "attempt": {
+       "r": "2",
+       "t": "int"
+      },
+      "X_train": {
+       "r": "[[67, 27.33, 0, 23.2, 0], [63, 20.68, 2, 28.8, 0], [62, 20.…",
+       "t": "list",
+       "items": [
+        "[67, 27.33, 0, 23.2, 0]",
+        "[63, 20.68, 2, 28.8, 0]",
+        "[62, 20.23, 1, 40.3, 0]",
+        "[13, 43.77, 1, 18.7, 1]",
+        "[30, 12.77, 1, 28.6, 0]",
+        "[4, 18.32, 1, 41.1, 0]",
+        "[42, 26.26, 1, 25.1, 0]",
+        "[56, 43.99, 0, 41.6, 1]",
+        "[67, 12.04, 2, 48.6, 0]",
+        "[16, 25.37, 0, 22.4, 0]",
+        "[62, 49.33, 0, 33.5, 1]",
+        "[55, 43.06, 0, 23.0, 1]",
+        "…"
+       ],
+       "ref": 8
+      },
+      "X_test": {
+       "r": "[[9, 44.84, 1, 18.1, 1], [7, 50.44, 0, 20.7, 1], [32, 17.57…",
+       "t": "list",
+       "items": [
+        "[9, 44.84, 1, 18.1, 1]",
+        "[7, 50.44, 0, 20.7, 1]",
+        "[32, 17.57, 0, 29.8, 0]",
+        "[59, 41.25, 0, 22.3, 1]",
+        "[66, 20.77, 1, 35.1, 0]",
+        "[67, 16.34, 0, 28.9, 0]",
+        "[46, 45.3, 0, 37.5, 1]",
+        "[34, 25.91, 0, 40.3, 0]",
+        "[5, 44.16, 0, 35.4, 1]",
+        "[14, 40.93, 0, 37.7, 1]",
+        "[10, 18.63, 0, 39.9, 0]",
+        "[14, 42.84, 2, 35.3, 1]",
+        "…"
+       ],
+       "ref": 9
+      },
+      "y_train": {
+       "r": "[0, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0, 0, 0, 0…",
+       "t": "list",
+       "items": [
+        "0",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "…"
+       ],
+       "ref": 10
+      },
+      "y_test": {
+       "r": "[1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 1, 1, 1…",
+       "t": "list",
+       "items": [
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "…"
+       ],
+       "ref": 11
+      },
+      "model": {
+       "r": "RandomForestClassifier(n_estimators=50, random_state=0)",
+       "t": "RandomForestClassifier"
+      }
+     }
+    }
+   ],
+   "out": "attempt 1 accuracy: 0.768\n"
+  },
+  {
+   "line": 5,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_customers": {
+       "r": "make_customers",
+       "t": "function"
+      },
+      "NUMERIC": {
+       "r": "['tenure', 'monthly_fee', 'support_calls', 'usage_hours']",
+       "t": "list",
+       "items": [
+        "'tenure'",
+        "'monthly_fee'",
+        "'support_calls'",
+        "'usage_hours'"
+       ],
+       "ref": 1
+      },
+      "RandomForestClassifier": {
+       "r": "RandomForestClassifier",
+       "t": "class"
+      },
+      "train_test_split": {
+       "r": "train_test_split",
+       "t": "function"
+      },
+      "to_xy": {
+       "r": "to_xy",
+       "t": "function"
+      },
+      "X": {
+       "r": "[[67, 15.78, 1, 47.6, 0], [71, 40.15, 1, 30.1, 1], [25, 22.…",
+       "t": "list",
+       "items": [
+        "[67, 15.78, 1, 47.6, 0]",
+        "[71, 40.15, 1, 30.1, 1]",
+        "[25, 22.21, 3, 21.3, 0]",
+        "[42, 11.81, 0, 22.2, 0]",
+        "[6, 43.98, 0, 29.4, 1]",
+        "[66, 20.87, 0, 24.7, 0]",
+        "[24, 14.06, 0, 44.6, 0]",
+        "[57, 14.28, 0, 22.2, 0]",
+        "[37, 15.35, 1, 29.6, 0]",
+        "[23, 41.6, 0, 37.2, 1]",
+        "[72, 40.76, 0, 37.7, 1]",
+        "[23, 17.77, 0, 37.4, 0]",
+        "…"
+       ],
+       "ref": 2
+      },
+      "y": {
+       "r": "[0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0…",
+       "t": "list",
+       "items": [
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "…"
+       ],
+       "ref": 3
+      },
+      "attempt": {
+       "r": "2",
+       "t": "int"
+      },
+      "X_train": {
+       "r": "[[67, 27.33, 0, 23.2, 0], [63, 20.68, 2, 28.8, 0], [62, 20.…",
+       "t": "list",
+       "items": [
+        "[67, 27.33, 0, 23.2, 0]",
+        "[63, 20.68, 2, 28.8, 0]",
+        "[62, 20.23, 1, 40.3, 0]",
+        "[13, 43.77, 1, 18.7, 1]",
+        "[30, 12.77, 1, 28.6, 0]",
+        "[4, 18.32, 1, 41.1, 0]",
+        "[42, 26.26, 1, 25.1, 0]",
+        "[56, 43.99, 0, 41.6, 1]",
+        "[67, 12.04, 2, 48.6, 0]",
+        "[16, 25.37, 0, 22.4, 0]",
+        "[62, 49.33, 0, 33.5, 1]",
+        "[55, 43.06, 0, 23.0, 1]",
+        "…"
+       ],
+       "ref": 8
+      },
+      "X_test": {
+       "r": "[[9, 44.84, 1, 18.1, 1], [7, 50.44, 0, 20.7, 1], [32, 17.57…",
+       "t": "list",
+       "items": [
+        "[9, 44.84, 1, 18.1, 1]",
+        "[7, 50.44, 0, 20.7, 1]",
+        "[32, 17.57, 0, 29.8, 0]",
+        "[59, 41.25, 0, 22.3, 1]",
+        "[66, 20.77, 1, 35.1, 0]",
+        "[67, 16.34, 0, 28.9, 0]",
+        "[46, 45.3, 0, 37.5, 1]",
+        "[34, 25.91, 0, 40.3, 0]",
+        "[5, 44.16, 0, 35.4, 1]",
+        "[14, 40.93, 0, 37.7, 1]",
+        "[10, 18.63, 0, 39.9, 0]",
+        "[14, 42.84, 2, 35.3, 1]",
+        "…"
+       ],
+       "ref": 9
+      },
+      "y_train": {
+       "r": "[0, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0, 0, 0, 0…",
+       "t": "list",
+       "items": [
+        "0",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "…"
+       ],
+       "ref": 10
+      },
+      "y_test": {
+       "r": "[1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 1, 1, 1…",
+       "t": "list",
+       "items": [
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "…"
+       ],
+       "ref": 11
+      },
+      "model": {
+       "r": "RandomForestClassifier(n_estimators=50, random_state=0)",
+       "t": "RandomForestClassifier"
+      }
+     }
+    }
+   ],
+   "out": "attempt 1 accuracy: 0.768\n"
+  },
+  {
+   "line": 6,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_customers": {
+       "r": "make_customers",
+       "t": "function"
+      },
+      "NUMERIC": {
+       "r": "['tenure', 'monthly_fee', 'support_calls', 'usage_hours']",
+       "t": "list",
+       "items": [
+        "'tenure'",
+        "'monthly_fee'",
+        "'support_calls'",
+        "'usage_hours'"
+       ],
+       "ref": 1
+      },
+      "RandomForestClassifier": {
+       "r": "RandomForestClassifier",
+       "t": "class"
+      },
+      "train_test_split": {
+       "r": "train_test_split",
+       "t": "function"
+      },
+      "to_xy": {
+       "r": "to_xy",
+       "t": "function"
+      },
+      "X": {
+       "r": "[[67, 15.78, 1, 47.6, 0], [71, 40.15, 1, 30.1, 1], [25, 22.…",
+       "t": "list",
+       "items": [
+        "[67, 15.78, 1, 47.6, 0]",
+        "[71, 40.15, 1, 30.1, 1]",
+        "[25, 22.21, 3, 21.3, 0]",
+        "[42, 11.81, 0, 22.2, 0]",
+        "[6, 43.98, 0, 29.4, 1]",
+        "[66, 20.87, 0, 24.7, 0]",
+        "[24, 14.06, 0, 44.6, 0]",
+        "[57, 14.28, 0, 22.2, 0]",
+        "[37, 15.35, 1, 29.6, 0]",
+        "[23, 41.6, 0, 37.2, 1]",
+        "[72, 40.76, 0, 37.7, 1]",
+        "[23, 17.77, 0, 37.4, 0]",
+        "…"
+       ],
+       "ref": 2
+      },
+      "y": {
+       "r": "[0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0…",
+       "t": "list",
+       "items": [
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "…"
+       ],
+       "ref": 3
+      },
+      "attempt": {
+       "r": "2",
+       "t": "int"
+      },
+      "X_train": {
+       "r": "[[67, 27.33, 0, 23.2, 0], [63, 20.68, 2, 28.8, 0], [62, 20.…",
+       "t": "list",
+       "items": [
+        "[67, 27.33, 0, 23.2, 0]",
+        "[63, 20.68, 2, 28.8, 0]",
+        "[62, 20.23, 1, 40.3, 0]",
+        "[13, 43.77, 1, 18.7, 1]",
+        "[30, 12.77, 1, 28.6, 0]",
+        "[4, 18.32, 1, 41.1, 0]",
+        "[42, 26.26, 1, 25.1, 0]",
+        "[56, 43.99, 0, 41.6, 1]",
+        "[67, 12.04, 2, 48.6, 0]",
+        "[16, 25.37, 0, 22.4, 0]",
+        "[62, 49.33, 0, 33.5, 1]",
+        "[55, 43.06, 0, 23.0, 1]",
+        "…"
+       ],
+       "ref": 8
+      },
+      "X_test": {
+       "r": "[[9, 44.84, 1, 18.1, 1], [7, 50.44, 0, 20.7, 1], [32, 17.57…",
+       "t": "list",
+       "items": [
+        "[9, 44.84, 1, 18.1, 1]",
+        "[7, 50.44, 0, 20.7, 1]",
+        "[32, 17.57, 0, 29.8, 0]",
+        "[59, 41.25, 0, 22.3, 1]",
+        "[66, 20.77, 1, 35.1, 0]",
+        "[67, 16.34, 0, 28.9, 0]",
+        "[46, 45.3, 0, 37.5, 1]",
+        "[34, 25.91, 0, 40.3, 0]",
+        "[5, 44.16, 0, 35.4, 1]",
+        "[14, 40.93, 0, 37.7, 1]",
+        "[10, 18.63, 0, 39.9, 0]",
+        "[14, 42.84, 2, 35.3, 1]",
+        "…"
+       ],
+       "ref": 9
+      },
+      "y_train": {
+       "r": "[0, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0, 0, 0, 0…",
+       "t": "list",
+       "items": [
+        "0",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "…"
+       ],
+       "ref": 10
+      },
+      "y_test": {
+       "r": "[1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 1, 1, 1…",
+       "t": "list",
+       "items": [
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "…"
+       ],
+       "ref": 11
+      },
+      "model": {
+       "r": "RandomForestClassifier(n_estimators=50, random_state=0)",
+       "t": "RandomForestClassifier"
+      }
+     }
+    }
+   ],
+   "out": "attempt 1 accuracy: 0.768\nattempt 2 accuracy: 0.768\n"
+  },
+  {
+   "line": 1,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_customers": {
+       "r": "make_customers",
+       "t": "function"
+      },
+      "NUMERIC": {
+       "r": "['tenure', 'monthly_fee', 'support_calls', 'usage_hours']",
+       "t": "list",
+       "items": [
+        "'tenure'",
+        "'monthly_fee'",
+        "'support_calls'",
+        "'usage_hours'"
+       ],
+       "ref": 1
+      },
+      "RandomForestClassifier": {
+       "r": "RandomForestClassifier",
+       "t": "class"
+      },
+      "train_test_split": {
+       "r": "train_test_split",
+       "t": "function"
+      },
+      "to_xy": {
+       "r": "to_xy",
+       "t": "function"
+      },
+      "X": {
+       "r": "[[67, 15.78, 1, 47.6, 0], [71, 40.15, 1, 30.1, 1], [25, 22.…",
+       "t": "list",
+       "items": [
+        "[67, 15.78, 1, 47.6, 0]",
+        "[71, 40.15, 1, 30.1, 1]",
+        "[25, 22.21, 3, 21.3, 0]",
+        "[42, 11.81, 0, 22.2, 0]",
+        "[6, 43.98, 0, 29.4, 1]",
+        "[66, 20.87, 0, 24.7, 0]",
+        "[24, 14.06, 0, 44.6, 0]",
+        "[57, 14.28, 0, 22.2, 0]",
+        "[37, 15.35, 1, 29.6, 0]",
+        "[23, 41.6, 0, 37.2, 1]",
+        "[72, 40.76, 0, 37.7, 1]",
+        "[23, 17.77, 0, 37.4, 0]",
+        "…"
+       ],
+       "ref": 2
+      },
+      "y": {
+       "r": "[0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0…",
+       "t": "list",
+       "items": [
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "…"
+       ],
+       "ref": 3
+      },
+      "attempt": {
+       "r": "3",
+       "t": "int"
+      },
+      "X_train": {
+       "r": "[[67, 27.33, 0, 23.2, 0], [63, 20.68, 2, 28.8, 0], [62, 20.…",
+       "t": "list",
+       "items": [
+        "[67, 27.33, 0, 23.2, 0]",
+        "[63, 20.68, 2, 28.8, 0]",
+        "[62, 20.23, 1, 40.3, 0]",
+        "[13, 43.77, 1, 18.7, 1]",
+        "[30, 12.77, 1, 28.6, 0]",
+        "[4, 18.32, 1, 41.1, 0]",
+        "[42, 26.26, 1, 25.1, 0]",
+        "[56, 43.99, 0, 41.6, 1]",
+        "[67, 12.04, 2, 48.6, 0]",
+        "[16, 25.37, 0, 22.4, 0]",
+        "[62, 49.33, 0, 33.5, 1]",
+        "[55, 43.06, 0, 23.0, 1]",
+        "…"
+       ],
+       "ref": 8
+      },
+      "X_test": {
+       "r": "[[9, 44.84, 1, 18.1, 1], [7, 50.44, 0, 20.7, 1], [32, 17.57…",
+       "t": "list",
+       "items": [
+        "[9, 44.84, 1, 18.1, 1]",
+        "[7, 50.44, 0, 20.7, 1]",
+        "[32, 17.57, 0, 29.8, 0]",
+        "[59, 41.25, 0, 22.3, 1]",
+        "[66, 20.77, 1, 35.1, 0]",
+        "[67, 16.34, 0, 28.9, 0]",
+        "[46, 45.3, 0, 37.5, 1]",
+        "[34, 25.91, 0, 40.3, 0]",
+        "[5, 44.16, 0, 35.4, 1]",
+        "[14, 40.93, 0, 37.7, 1]",
+        "[10, 18.63, 0, 39.9, 0]",
+        "[14, 42.84, 2, 35.3, 1]",
+        "…"
+       ],
+       "ref": 9
+      },
+      "y_train": {
+       "r": "[0, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0, 0, 0, 0…",
+       "t": "list",
+       "items": [
+        "0",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "…"
+       ],
+       "ref": 10
+      },
+      "y_test": {
+       "r": "[1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 1, 1, 1…",
+       "t": "list",
+       "items": [
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "…"
+       ],
+       "ref": 11
+      },
+      "model": {
+       "r": "RandomForestClassifier(n_estimators=50, random_state=0)",
+       "t": "RandomForestClassifier"
+      }
+     }
+    }
+   ],
+   "out": "attempt 1 accuracy: 0.768\nattempt 2 accuracy: 0.768\n"
+  },
+  {
+   "line": 2,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_customers": {
+       "r": "make_customers",
+       "t": "function"
+      },
+      "NUMERIC": {
+       "r": "['tenure', 'monthly_fee', 'support_calls', 'usage_hours']",
+       "t": "list",
+       "items": [
+        "'tenure'",
+        "'monthly_fee'",
+        "'support_calls'",
+        "'usage_hours'"
+       ],
+       "ref": 1
+      },
+      "RandomForestClassifier": {
+       "r": "RandomForestClassifier",
+       "t": "class"
+      },
+      "train_test_split": {
+       "r": "train_test_split",
+       "t": "function"
+      },
+      "to_xy": {
+       "r": "to_xy",
+       "t": "function"
+      },
+      "X": {
+       "r": "[[67, 15.78, 1, 47.6, 0], [71, 40.15, 1, 30.1, 1], [25, 22.…",
+       "t": "list",
+       "items": [
+        "[67, 15.78, 1, 47.6, 0]",
+        "[71, 40.15, 1, 30.1, 1]",
+        "[25, 22.21, 3, 21.3, 0]",
+        "[42, 11.81, 0, 22.2, 0]",
+        "[6, 43.98, 0, 29.4, 1]",
+        "[66, 20.87, 0, 24.7, 0]",
+        "[24, 14.06, 0, 44.6, 0]",
+        "[57, 14.28, 0, 22.2, 0]",
+        "[37, 15.35, 1, 29.6, 0]",
+        "[23, 41.6, 0, 37.2, 1]",
+        "[72, 40.76, 0, 37.7, 1]",
+        "[23, 17.77, 0, 37.4, 0]",
+        "…"
+       ],
+       "ref": 2
+      },
+      "y": {
+       "r": "[0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0…",
+       "t": "list",
+       "items": [
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "…"
+       ],
+       "ref": 3
+      },
+      "attempt": {
+       "r": "3",
+       "t": "int"
+      },
+      "X_train": {
+       "r": "[[67, 27.33, 0, 23.2, 0], [63, 20.68, 2, 28.8, 0], [62, 20.…",
+       "t": "list",
+       "items": [
+        "[67, 27.33, 0, 23.2, 0]",
+        "[63, 20.68, 2, 28.8, 0]",
+        "[62, 20.23, 1, 40.3, 0]",
+        "[13, 43.77, 1, 18.7, 1]",
+        "[30, 12.77, 1, 28.6, 0]",
+        "[4, 18.32, 1, 41.1, 0]",
+        "[42, 26.26, 1, 25.1, 0]",
+        "[56, 43.99, 0, 41.6, 1]",
+        "[67, 12.04, 2, 48.6, 0]",
+        "[16, 25.37, 0, 22.4, 0]",
+        "[62, 49.33, 0, 33.5, 1]",
+        "[55, 43.06, 0, 23.0, 1]",
+        "…"
+       ],
+       "ref": 12
+      },
+      "X_test": {
+       "r": "[[9, 44.84, 1, 18.1, 1], [7, 50.44, 0, 20.7, 1], [32, 17.57…",
+       "t": "list",
+       "items": [
+        "[9, 44.84, 1, 18.1, 1]",
+        "[7, 50.44, 0, 20.7, 1]",
+        "[32, 17.57, 0, 29.8, 0]",
+        "[59, 41.25, 0, 22.3, 1]",
+        "[66, 20.77, 1, 35.1, 0]",
+        "[67, 16.34, 0, 28.9, 0]",
+        "[46, 45.3, 0, 37.5, 1]",
+        "[34, 25.91, 0, 40.3, 0]",
+        "[5, 44.16, 0, 35.4, 1]",
+        "[14, 40.93, 0, 37.7, 1]",
+        "[10, 18.63, 0, 39.9, 0]",
+        "[14, 42.84, 2, 35.3, 1]",
+        "…"
+       ],
+       "ref": 13
+      },
+      "y_train": {
+       "r": "[0, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0, 0, 0, 0…",
+       "t": "list",
+       "items": [
+        "0",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "…"
+       ],
+       "ref": 14
+      },
+      "y_test": {
+       "r": "[1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 1, 1, 1…",
+       "t": "list",
+       "items": [
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "…"
+       ],
+       "ref": 15
+      },
+      "model": {
+       "r": "RandomForestClassifier(n_estimators=50, random_state=0)",
+       "t": "RandomForestClassifier"
+      }
+     }
+    }
+   ],
+   "out": "attempt 1 accuracy: 0.768\nattempt 2 accuracy: 0.768\n"
+  },
+  {
+   "line": 4,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_customers": {
+       "r": "make_customers",
+       "t": "function"
+      },
+      "NUMERIC": {
+       "r": "['tenure', 'monthly_fee', 'support_calls', 'usage_hours']",
+       "t": "list",
+       "items": [
+        "'tenure'",
+        "'monthly_fee'",
+        "'support_calls'",
+        "'usage_hours'"
+       ],
+       "ref": 1
+      },
+      "RandomForestClassifier": {
+       "r": "RandomForestClassifier",
+       "t": "class"
+      },
+      "train_test_split": {
+       "r": "train_test_split",
+       "t": "function"
+      },
+      "to_xy": {
+       "r": "to_xy",
+       "t": "function"
+      },
+      "X": {
+       "r": "[[67, 15.78, 1, 47.6, 0], [71, 40.15, 1, 30.1, 1], [25, 22.…",
+       "t": "list",
+       "items": [
+        "[67, 15.78, 1, 47.6, 0]",
+        "[71, 40.15, 1, 30.1, 1]",
+        "[25, 22.21, 3, 21.3, 0]",
+        "[42, 11.81, 0, 22.2, 0]",
+        "[6, 43.98, 0, 29.4, 1]",
+        "[66, 20.87, 0, 24.7, 0]",
+        "[24, 14.06, 0, 44.6, 0]",
+        "[57, 14.28, 0, 22.2, 0]",
+        "[37, 15.35, 1, 29.6, 0]",
+        "[23, 41.6, 0, 37.2, 1]",
+        "[72, 40.76, 0, 37.7, 1]",
+        "[23, 17.77, 0, 37.4, 0]",
+        "…"
+       ],
+       "ref": 2
+      },
+      "y": {
+       "r": "[0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0…",
+       "t": "list",
+       "items": [
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "…"
+       ],
+       "ref": 3
+      },
+      "attempt": {
+       "r": "3",
+       "t": "int"
+      },
+      "X_train": {
+       "r": "[[67, 27.33, 0, 23.2, 0], [63, 20.68, 2, 28.8, 0], [62, 20.…",
+       "t": "list",
+       "items": [
+        "[67, 27.33, 0, 23.2, 0]",
+        "[63, 20.68, 2, 28.8, 0]",
+        "[62, 20.23, 1, 40.3, 0]",
+        "[13, 43.77, 1, 18.7, 1]",
+        "[30, 12.77, 1, 28.6, 0]",
+        "[4, 18.32, 1, 41.1, 0]",
+        "[42, 26.26, 1, 25.1, 0]",
+        "[56, 43.99, 0, 41.6, 1]",
+        "[67, 12.04, 2, 48.6, 0]",
+        "[16, 25.37, 0, 22.4, 0]",
+        "[62, 49.33, 0, 33.5, 1]",
+        "[55, 43.06, 0, 23.0, 1]",
+        "…"
+       ],
+       "ref": 12
+      },
+      "X_test": {
+       "r": "[[9, 44.84, 1, 18.1, 1], [7, 50.44, 0, 20.7, 1], [32, 17.57…",
+       "t": "list",
+       "items": [
+        "[9, 44.84, 1, 18.1, 1]",
+        "[7, 50.44, 0, 20.7, 1]",
+        "[32, 17.57, 0, 29.8, 0]",
+        "[59, 41.25, 0, 22.3, 1]",
+        "[66, 20.77, 1, 35.1, 0]",
+        "[67, 16.34, 0, 28.9, 0]",
+        "[46, 45.3, 0, 37.5, 1]",
+        "[34, 25.91, 0, 40.3, 0]",
+        "[5, 44.16, 0, 35.4, 1]",
+        "[14, 40.93, 0, 37.7, 1]",
+        "[10, 18.63, 0, 39.9, 0]",
+        "[14, 42.84, 2, 35.3, 1]",
+        "…"
+       ],
+       "ref": 13
+      },
+      "y_train": {
+       "r": "[0, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0, 0, 0, 0…",
+       "t": "list",
+       "items": [
+        "0",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "…"
+       ],
+       "ref": 14
+      },
+      "y_test": {
+       "r": "[1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 1, 1, 1…",
+       "t": "list",
+       "items": [
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "…"
+       ],
+       "ref": 15
+      },
+      "model": {
+       "r": "RandomForestClassifier(n_estimators=50, random_state=0)",
+       "t": "RandomForestClassifier"
+      }
+     }
+    }
+   ],
+   "out": "attempt 1 accuracy: 0.768\nattempt 2 accuracy: 0.768\n"
+  },
+  {
+   "line": 5,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_customers": {
+       "r": "make_customers",
+       "t": "function"
+      },
+      "NUMERIC": {
+       "r": "['tenure', 'monthly_fee', 'support_calls', 'usage_hours']",
+       "t": "list",
+       "items": [
+        "'tenure'",
+        "'monthly_fee'",
+        "'support_calls'",
+        "'usage_hours'"
+       ],
+       "ref": 1
+      },
+      "RandomForestClassifier": {
+       "r": "RandomForestClassifier",
+       "t": "class"
+      },
+      "train_test_split": {
+       "r": "train_test_split",
+       "t": "function"
+      },
+      "to_xy": {
+       "r": "to_xy",
+       "t": "function"
+      },
+      "X": {
+       "r": "[[67, 15.78, 1, 47.6, 0], [71, 40.15, 1, 30.1, 1], [25, 22.…",
+       "t": "list",
+       "items": [
+        "[67, 15.78, 1, 47.6, 0]",
+        "[71, 40.15, 1, 30.1, 1]",
+        "[25, 22.21, 3, 21.3, 0]",
+        "[42, 11.81, 0, 22.2, 0]",
+        "[6, 43.98, 0, 29.4, 1]",
+        "[66, 20.87, 0, 24.7, 0]",
+        "[24, 14.06, 0, 44.6, 0]",
+        "[57, 14.28, 0, 22.2, 0]",
+        "[37, 15.35, 1, 29.6, 0]",
+        "[23, 41.6, 0, 37.2, 1]",
+        "[72, 40.76, 0, 37.7, 1]",
+        "[23, 17.77, 0, 37.4, 0]",
+        "…"
+       ],
+       "ref": 2
+      },
+      "y": {
+       "r": "[0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0…",
+       "t": "list",
+       "items": [
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "…"
+       ],
+       "ref": 3
+      },
+      "attempt": {
+       "r": "3",
+       "t": "int"
+      },
+      "X_train": {
+       "r": "[[67, 27.33, 0, 23.2, 0], [63, 20.68, 2, 28.8, 0], [62, 20.…",
+       "t": "list",
+       "items": [
+        "[67, 27.33, 0, 23.2, 0]",
+        "[63, 20.68, 2, 28.8, 0]",
+        "[62, 20.23, 1, 40.3, 0]",
+        "[13, 43.77, 1, 18.7, 1]",
+        "[30, 12.77, 1, 28.6, 0]",
+        "[4, 18.32, 1, 41.1, 0]",
+        "[42, 26.26, 1, 25.1, 0]",
+        "[56, 43.99, 0, 41.6, 1]",
+        "[67, 12.04, 2, 48.6, 0]",
+        "[16, 25.37, 0, 22.4, 0]",
+        "[62, 49.33, 0, 33.5, 1]",
+        "[55, 43.06, 0, 23.0, 1]",
+        "…"
+       ],
+       "ref": 12
+      },
+      "X_test": {
+       "r": "[[9, 44.84, 1, 18.1, 1], [7, 50.44, 0, 20.7, 1], [32, 17.57…",
+       "t": "list",
+       "items": [
+        "[9, 44.84, 1, 18.1, 1]",
+        "[7, 50.44, 0, 20.7, 1]",
+        "[32, 17.57, 0, 29.8, 0]",
+        "[59, 41.25, 0, 22.3, 1]",
+        "[66, 20.77, 1, 35.1, 0]",
+        "[67, 16.34, 0, 28.9, 0]",
+        "[46, 45.3, 0, 37.5, 1]",
+        "[34, 25.91, 0, 40.3, 0]",
+        "[5, 44.16, 0, 35.4, 1]",
+        "[14, 40.93, 0, 37.7, 1]",
+        "[10, 18.63, 0, 39.9, 0]",
+        "[14, 42.84, 2, 35.3, 1]",
+        "…"
+       ],
+       "ref": 13
+      },
+      "y_train": {
+       "r": "[0, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0, 0, 0, 0…",
+       "t": "list",
+       "items": [
+        "0",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "…"
+       ],
+       "ref": 14
+      },
+      "y_test": {
+       "r": "[1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 1, 1, 1…",
+       "t": "list",
+       "items": [
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "…"
+       ],
+       "ref": 15
+      },
+      "model": {
+       "r": "RandomForestClassifier(n_estimators=50, random_state=0)",
+       "t": "RandomForestClassifier"
+      }
+     }
+    }
+   ],
+   "out": "attempt 1 accuracy: 0.768\nattempt 2 accuracy: 0.768\n"
+  },
+  {
+   "line": 6,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_customers": {
+       "r": "make_customers",
+       "t": "function"
+      },
+      "NUMERIC": {
+       "r": "['tenure', 'monthly_fee', 'support_calls', 'usage_hours']",
+       "t": "list",
+       "items": [
+        "'tenure'",
+        "'monthly_fee'",
+        "'support_calls'",
+        "'usage_hours'"
+       ],
+       "ref": 1
+      },
+      "RandomForestClassifier": {
+       "r": "RandomForestClassifier",
+       "t": "class"
+      },
+      "train_test_split": {
+       "r": "train_test_split",
+       "t": "function"
+      },
+      "to_xy": {
+       "r": "to_xy",
+       "t": "function"
+      },
+      "X": {
+       "r": "[[67, 15.78, 1, 47.6, 0], [71, 40.15, 1, 30.1, 1], [25, 22.…",
+       "t": "list",
+       "items": [
+        "[67, 15.78, 1, 47.6, 0]",
+        "[71, 40.15, 1, 30.1, 1]",
+        "[25, 22.21, 3, 21.3, 0]",
+        "[42, 11.81, 0, 22.2, 0]",
+        "[6, 43.98, 0, 29.4, 1]",
+        "[66, 20.87, 0, 24.7, 0]",
+        "[24, 14.06, 0, 44.6, 0]",
+        "[57, 14.28, 0, 22.2, 0]",
+        "[37, 15.35, 1, 29.6, 0]",
+        "[23, 41.6, 0, 37.2, 1]",
+        "[72, 40.76, 0, 37.7, 1]",
+        "[23, 17.77, 0, 37.4, 0]",
+        "…"
+       ],
+       "ref": 2
+      },
+      "y": {
+       "r": "[0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0…",
+       "t": "list",
+       "items": [
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "…"
+       ],
+       "ref": 3
+      },
+      "attempt": {
+       "r": "3",
+       "t": "int"
+      },
+      "X_train": {
+       "r": "[[67, 27.33, 0, 23.2, 0], [63, 20.68, 2, 28.8, 0], [62, 20.…",
+       "t": "list",
+       "items": [
+        "[67, 27.33, 0, 23.2, 0]",
+        "[63, 20.68, 2, 28.8, 0]",
+        "[62, 20.23, 1, 40.3, 0]",
+        "[13, 43.77, 1, 18.7, 1]",
+        "[30, 12.77, 1, 28.6, 0]",
+        "[4, 18.32, 1, 41.1, 0]",
+        "[42, 26.26, 1, 25.1, 0]",
+        "[56, 43.99, 0, 41.6, 1]",
+        "[67, 12.04, 2, 48.6, 0]",
+        "[16, 25.37, 0, 22.4, 0]",
+        "[62, 49.33, 0, 33.5, 1]",
+        "[55, 43.06, 0, 23.0, 1]",
+        "…"
+       ],
+       "ref": 12
+      },
+      "X_test": {
+       "r": "[[9, 44.84, 1, 18.1, 1], [7, 50.44, 0, 20.7, 1], [32, 17.57…",
+       "t": "list",
+       "items": [
+        "[9, 44.84, 1, 18.1, 1]",
+        "[7, 50.44, 0, 20.7, 1]",
+        "[32, 17.57, 0, 29.8, 0]",
+        "[59, 41.25, 0, 22.3, 1]",
+        "[66, 20.77, 1, 35.1, 0]",
+        "[67, 16.34, 0, 28.9, 0]",
+        "[46, 45.3, 0, 37.5, 1]",
+        "[34, 25.91, 0, 40.3, 0]",
+        "[5, 44.16, 0, 35.4, 1]",
+        "[14, 40.93, 0, 37.7, 1]",
+        "[10, 18.63, 0, 39.9, 0]",
+        "[14, 42.84, 2, 35.3, 1]",
+        "…"
+       ],
+       "ref": 13
+      },
+      "y_train": {
+       "r": "[0, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0, 0, 0, 0…",
+       "t": "list",
+       "items": [
+        "0",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "…"
+       ],
+       "ref": 14
+      },
+      "y_test": {
+       "r": "[1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 1, 1, 1…",
+       "t": "list",
+       "items": [
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "…"
+       ],
+       "ref": 15
+      },
+      "model": {
+       "r": "RandomForestClassifier(n_estimators=50, random_state=0)",
+       "t": "RandomForestClassifier"
+      }
+     }
+    }
+   ],
+   "out": "attempt 1 accuracy: 0.768\nattempt 2 accuracy: 0.768\nattempt 3 accuracy: 0.768\n"
+  },
+  {
+   "line": 1,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_customers": {
+       "r": "make_customers",
+       "t": "function"
+      },
+      "NUMERIC": {
+       "r": "['tenure', 'monthly_fee', 'support_calls', 'usage_hours']",
+       "t": "list",
+       "items": [
+        "'tenure'",
+        "'monthly_fee'",
+        "'support_calls'",
+        "'usage_hours'"
+       ],
+       "ref": 1
+      },
+      "RandomForestClassifier": {
+       "r": "RandomForestClassifier",
+       "t": "class"
+      },
+      "train_test_split": {
+       "r": "train_test_split",
+       "t": "function"
+      },
+      "to_xy": {
+       "r": "to_xy",
+       "t": "function"
+      },
+      "X": {
+       "r": "[[67, 15.78, 1, 47.6, 0], [71, 40.15, 1, 30.1, 1], [25, 22.…",
+       "t": "list",
+       "items": [
+        "[67, 15.78, 1, 47.6, 0]",
+        "[71, 40.15, 1, 30.1, 1]",
+        "[25, 22.21, 3, 21.3, 0]",
+        "[42, 11.81, 0, 22.2, 0]",
+        "[6, 43.98, 0, 29.4, 1]",
+        "[66, 20.87, 0, 24.7, 0]",
+        "[24, 14.06, 0, 44.6, 0]",
+        "[57, 14.28, 0, 22.2, 0]",
+        "[37, 15.35, 1, 29.6, 0]",
+        "[23, 41.6, 0, 37.2, 1]",
+        "[72, 40.76, 0, 37.7, 1]",
+        "[23, 17.77, 0, 37.4, 0]",
+        "…"
+       ],
+       "ref": 2
+      },
+      "y": {
+       "r": "[0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0…",
+       "t": "list",
+       "items": [
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "…"
+       ],
+       "ref": 3
+      },
+      "attempt": {
+       "r": "3",
+       "t": "int"
+      },
+      "X_train": {
+       "r": "[[67, 27.33, 0, 23.2, 0], [63, 20.68, 2, 28.8, 0], [62, 20.…",
+       "t": "list",
+       "items": [
+        "[67, 27.33, 0, 23.2, 0]",
+        "[63, 20.68, 2, 28.8, 0]",
+        "[62, 20.23, 1, 40.3, 0]",
+        "[13, 43.77, 1, 18.7, 1]",
+        "[30, 12.77, 1, 28.6, 0]",
+        "[4, 18.32, 1, 41.1, 0]",
+        "[42, 26.26, 1, 25.1, 0]",
+        "[56, 43.99, 0, 41.6, 1]",
+        "[67, 12.04, 2, 48.6, 0]",
+        "[16, 25.37, 0, 22.4, 0]",
+        "[62, 49.33, 0, 33.5, 1]",
+        "[55, 43.06, 0, 23.0, 1]",
+        "…"
+       ],
+       "ref": 12
+      },
+      "X_test": {
+       "r": "[[9, 44.84, 1, 18.1, 1], [7, 50.44, 0, 20.7, 1], [32, 17.57…",
+       "t": "list",
+       "items": [
+        "[9, 44.84, 1, 18.1, 1]",
+        "[7, 50.44, 0, 20.7, 1]",
+        "[32, 17.57, 0, 29.8, 0]",
+        "[59, 41.25, 0, 22.3, 1]",
+        "[66, 20.77, 1, 35.1, 0]",
+        "[67, 16.34, 0, 28.9, 0]",
+        "[46, 45.3, 0, 37.5, 1]",
+        "[34, 25.91, 0, 40.3, 0]",
+        "[5, 44.16, 0, 35.4, 1]",
+        "[14, 40.93, 0, 37.7, 1]",
+        "[10, 18.63, 0, 39.9, 0]",
+        "[14, 42.84, 2, 35.3, 1]",
+        "…"
+       ],
+       "ref": 13
+      },
+      "y_train": {
+       "r": "[0, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0, 0, 0, 0…",
+       "t": "list",
+       "items": [
+        "0",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "…"
+       ],
+       "ref": 14
+      },
+      "y_test": {
+       "r": "[1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 1, 1, 1…",
+       "t": "list",
+       "items": [
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "…"
+       ],
+       "ref": 15
+      },
+      "model": {
+       "r": "RandomForestClassifier(n_estimators=50, random_state=0)",
+       "t": "RandomForestClassifier"
+      }
+     }
+    }
+   ],
+   "out": "attempt 1 accuracy: 0.768\nattempt 2 accuracy: 0.768\nattempt 3 accuracy: 0.768\n"
+  }
+ ],
+ "base": [
+  {
+   "func": "",
+   "vars": {
+    "make_customers": {
+     "r": "make_customers",
+     "t": "function"
+    },
+    "NUMERIC": {
+     "r": "['tenure', 'monthly_fee', 'support_calls', 'usage_hours']",
+     "t": "list",
+     "items": [
+      "'tenure'",
+      "'monthly_fee'",
+      "'support_calls'",
+      "'usage_hours'"
+     ],
+     "ref": 1
+    },
+    "RandomForestClassifier": {
+     "r": "RandomForestClassifier",
+     "t": "class"
+    },
+    "train_test_split": {
+     "r": "train_test_split",
+     "t": "function"
+    },
+    "to_xy": {
+     "r": "to_xy",
+     "t": "function"
+    },
+    "X": {
+     "r": "[[67, 15.78, 1, 47.6, 0], [71, 40.15, 1, 30.1, 1], [25, 22.…",
+     "t": "list",
+     "items": [
+      "[67, 15.78, 1, 47.6, 0]",
+      "[71, 40.15, 1, 30.1, 1]",
+      "[25, 22.21, 3, 21.3, 0]",
+      "[42, 11.81, 0, 22.2, 0]",
+      "[6, 43.98, 0, 29.4, 1]",
+      "[66, 20.87, 0, 24.7, 0]",
+      "[24, 14.06, 0, 44.6, 0]",
+      "[57, 14.28, 0, 22.2, 0]",
+      "[37, 15.35, 1, 29.6, 0]",
+      "[23, 41.6, 0, 37.2, 1]",
+      "[72, 40.76, 0, 37.7, 1]",
+      "[23, 17.77, 0, 37.4, 0]",
+      "…"
+     ],
+     "ref": 2
+    },
+    "y": {
+     "r": "[0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0…",
+     "t": "list",
+     "items": [
+      "0",
+      "0",
+      "0",
+      "0",
+      "1",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "…"
+     ],
+     "ref": 3
+    }
+   }
+  }
+ ]
+}

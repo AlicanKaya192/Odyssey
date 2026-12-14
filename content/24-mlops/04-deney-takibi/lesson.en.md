@@ -79,6 +79,10 @@ log_run({"model": "baseline"}, {"val_accuracy": round(stays, 3)})
 print(LOG.read_text(encoding="utf-8"))
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: deney-gunlugu -->
+
 ```text
 {"run": 1, "params": {"model": "baseline"}, "metrics": {"val_accuracy": 0.748}}
 ```

@@ -118,6 +118,10 @@ for problem in audit(release):
     print(problem)
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: yayin-denetimi -->
+
 ```text
 no fixed seed: training can't be repeated
 no data digest: the data can't be traced

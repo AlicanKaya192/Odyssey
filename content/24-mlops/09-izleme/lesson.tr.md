@@ -140,6 +140,10 @@ print("prediction rate alerts:", alert_months(rates, rates[0], 0.1))
 print("accuracy alerts:", [m for m, a in enumerate(accuracies) if a < 0.75])
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: ust-uste-alarm -->
+
 ```text
 prediction rate alerts: [3, 4, 5, 6, 7]
 accuracy alerts: [4, 5, 6, 7]

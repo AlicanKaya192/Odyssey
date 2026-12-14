@@ -1,0 +1,411 @@
+{
+ "code": [
+  "for workers in [1, 2, 4]:",
+  "    mean, p95 = simulate(0.9, workers)",
+  "    print(f\"workers={workers} at 90%: mean wait {mean:>5} ms  p95 {p95:>6} ms\")"
+ ],
+ "setup": [
+  "import heapq",
+  "import random",
+  "def simulate(load, workers, n=20000, seed=1):",
+  "    rng = random.Random(seed)",
+  "    service = 10.0",
+  "    gap = service / (load * workers)",
+  "    free = [0.0] * workers",
+  "    now, waits = 0.0, []",
+  "    for _ in range(n):",
+  "        now += rng.expovariate(1 / gap)",
+  "        start = max(now, free[0])",
+  "        waits.append(start - now)",
+  "        heapq.heapreplace(free, start + rng.expovariate(1 / service))",
+  "    waits.sort()",
+  "    return round(sum(waits) / n, 1), round(waits[int(0.95 * n)], 1)"
+ ],
+ "notes": [
+  {
+   "line": 1,
+   "what": {
+    "tr": "`workers` 1 olur: tek çalışanlı sunucu denenecek.",
+    "en": "`workers` becomes 1: a server with a single worker will be tried."
+   },
+   "why": {
+    "tr": "Çalışan, aynı anda bir isteğe bakabilen kopyadır. `simulate` (istek kuyruğu benzetimi), dersin önceki bloğundan hazır; her istek ortalama 10 ms sürer.",
+    "en": "A worker is one copy that can handle a single request at a time. `simulate` (the request-queue simulation) is ready from the lesson's earlier block; every request takes about 10 ms."
+   }
+  },
+  {
+   "line": 2,
+   "what": {
+    "tr": "20000 istek benzetilir. Doluluk %90: tek çalışanda ortalama bekleme 74,1 ms, p95 226,6 ms.",
+    "en": "20000 requests are simulated. At 90% utilization with one worker the mean wait is 74.1 ms and p95 is 226.6 ms."
+   },
+   "why": {
+    "tr": "Bekleme süresi, işin kendisinden (10 ms) çok daha uzun: istek zamanının çoğunu sırada geçiriyor.",
+    "en": "The wait is much longer than the job itself (10 ms): a request spends most of its time in the queue."
+   }
+  },
+  {
+   "line": 3,
+   "what": {
+    "tr": "İlk sonuç yazılır.",
+    "en": "The first result is shown."
+   },
+   "why": {
+    "tr": "Bunu sonraki satırlarla karşılaştıracağız: yük aynı kalıyor, yalnızca çalışan sayısı artıyor.",
+    "en": "We will compare it with the next lines: the load stays the same and only the number of workers grows."
+   }
+  },
+  {
+   "line": 1,
+   "what": {
+    "tr": "`workers` 2 olur.",
+    "en": "`workers` becomes 2."
+   }
+  },
+  {
+   "line": 2,
+   "what": {
+    "tr": "Aynı %90 doluluk iki çalışana bölünür: ortalama bekleme 34,5 ms, p95 110,6 ms.",
+    "en": "The same 90% utilization is shared between two workers: the mean wait is 34.5 ms and p95 is 110.6 ms."
+   },
+   "why": {
+    "tr": "İki çalışan ortak bir sırayı paylaşır; biri boşalınca bekleyen istek hemen ona gider.",
+    "en": "The two workers share one queue; when one becomes free the waiting request goes straight to it."
+   }
+  },
+  {
+   "line": 3,
+   "what": {
+    "tr": "İkinci sonuç yazılır: bekleme yarıdan da az.",
+    "en": "The second result is shown: the wait is less than half."
+   },
+   "why": {
+    "tr": "Çalışan sayısı iki katına çıkınca bekleme sadece yarıya inmedi, yarıdan da aza indi: 74,1 ms'den 34,5 ms'ye.",
+    "en": "Doubling the workers did not just halve the wait, it cut it by more than half: from 74.1 ms to 34.5 ms."
+   },
+   "ask": {
+    "type": "out",
+    "choices": [
+     "workers=2 at 90%: mean wait  74.1 ms  p95  226.6 ms",
+     "workers=2 at 90%: mean wait  34.5 ms  p95  110.6 ms",
+     "workers=2 at 90%: mean wait   0.0 ms  p95    0.0 ms"
+    ],
+    "q": {
+     "tr": "Tek çalışanda ortalama bekleme 74,1 ms'ydi. Çalışan sayısı 2 olunca, aynı doluluk için ekrana ne yazılır?",
+     "en": "With one worker the mean wait was 74.1 ms. With 2 workers, at the same utilization, what does the screen show?"
+    },
+    "explain": {
+     "tr": "İki çalışan beklemeyi çok azaltır ama sıfırlamaz: 34,5 ms. Hiç değişmemesi (74,1) ya da sıfır olması da beklenmez.",
+     "en": "Two workers cut the wait a lot but do not remove it: 34.5 ms. It neither stays the same (74.1) nor drops to zero."
+    }
+   }
+  },
+  {
+   "line": 1,
+   "what": {
+    "tr": "`workers` 4 olur.",
+    "en": "`workers` becomes 4."
+   }
+  },
+  {
+   "line": 2,
+   "what": {
+    "tr": "Dört çalışanla ortalama bekleme 15,4 ms, p95 52,8 ms olur.",
+    "en": "With four workers the mean wait is 15.4 ms and p95 is 52.8 ms."
+   }
+  },
+  {
+   "line": 3,
+   "what": {
+    "tr": "Üçüncü sonuç yazılır: bekleme tek çalışandakinin beşte biri kadar.",
+    "en": "The third result is shown: the wait is about one fifth of the single-worker wait."
+   },
+   "why": {
+    "tr": "Çalışanları çoğaltmak (yatay ölçeklenme) ancak sunucu durumsuz olursa olur: her istek hangi kopyaya giderse gitsin aynı cevabı almalı.",
+    "en": "Adding workers (horizontal scaling) only works if the server is stateless: a request must get the same answer whichever copy it goes to."
+   }
+  },
+  {
+   "line": 1,
+   "what": {
+    "tr": "Üç deneme bitti; döngü sona erer.",
+    "en": "All three tries are done; the loop ends."
+   }
+  }
+ ],
+ "steps": [
+  {
+   "line": 1,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "simulate": {
+       "r": "simulate",
+       "t": "function"
+      },
+      "workers": {
+       "r": "1",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 2,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "simulate": {
+       "r": "simulate",
+       "t": "function"
+      },
+      "workers": {
+       "r": "1",
+       "t": "int"
+      },
+      "mean": {
+       "r": "74.1",
+       "t": "float"
+      },
+      "p95": {
+       "r": "226.6",
+       "t": "float"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 3,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "simulate": {
+       "r": "simulate",
+       "t": "function"
+      },
+      "workers": {
+       "r": "1",
+       "t": "int"
+      },
+      "mean": {
+       "r": "74.1",
+       "t": "float"
+      },
+      "p95": {
+       "r": "226.6",
+       "t": "float"
+      }
+     }
+    }
+   ],
+   "out": "workers=1 at 90%: mean wait  74.1 ms  p95  226.6 ms\n"
+  },
+  {
+   "line": 1,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "simulate": {
+       "r": "simulate",
+       "t": "function"
+      },
+      "workers": {
+       "r": "2",
+       "t": "int"
+      },
+      "mean": {
+       "r": "74.1",
+       "t": "float"
+      },
+      "p95": {
+       "r": "226.6",
+       "t": "float"
+      }
+     }
+    }
+   ],
+   "out": "workers=1 at 90%: mean wait  74.1 ms  p95  226.6 ms\n"
+  },
+  {
+   "line": 2,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "simulate": {
+       "r": "simulate",
+       "t": "function"
+      },
+      "workers": {
+       "r": "2",
+       "t": "int"
+      },
+      "mean": {
+       "r": "34.5",
+       "t": "float"
+      },
+      "p95": {
+       "r": "110.6",
+       "t": "float"
+      }
+     }
+    }
+   ],
+   "out": "workers=1 at 90%: mean wait  74.1 ms  p95  226.6 ms\n"
+  },
+  {
+   "line": 3,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "simulate": {
+       "r": "simulate",
+       "t": "function"
+      },
+      "workers": {
+       "r": "2",
+       "t": "int"
+      },
+      "mean": {
+       "r": "34.5",
+       "t": "float"
+      },
+      "p95": {
+       "r": "110.6",
+       "t": "float"
+      }
+     }
+    }
+   ],
+   "out": "workers=1 at 90%: mean wait  74.1 ms  p95  226.6 ms\nworkers=2 at 90%: mean wait  34.5 ms  p95  110.6 ms\n"
+  },
+  {
+   "line": 1,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "simulate": {
+       "r": "simulate",
+       "t": "function"
+      },
+      "workers": {
+       "r": "4",
+       "t": "int"
+      },
+      "mean": {
+       "r": "34.5",
+       "t": "float"
+      },
+      "p95": {
+       "r": "110.6",
+       "t": "float"
+      }
+     }
+    }
+   ],
+   "out": "workers=1 at 90%: mean wait  74.1 ms  p95  226.6 ms\nworkers=2 at 90%: mean wait  34.5 ms  p95  110.6 ms\n"
+  },
+  {
+   "line": 2,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "simulate": {
+       "r": "simulate",
+       "t": "function"
+      },
+      "workers": {
+       "r": "4",
+       "t": "int"
+      },
+      "mean": {
+       "r": "15.4",
+       "t": "float"
+      },
+      "p95": {
+       "r": "52.8",
+       "t": "float"
+      }
+     }
+    }
+   ],
+   "out": "workers=1 at 90%: mean wait  74.1 ms  p95  226.6 ms\nworkers=2 at 90%: mean wait  34.5 ms  p95  110.6 ms\n"
+  },
+  {
+   "line": 3,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "simulate": {
+       "r": "simulate",
+       "t": "function"
+      },
+      "workers": {
+       "r": "4",
+       "t": "int"
+      },
+      "mean": {
+       "r": "15.4",
+       "t": "float"
+      },
+      "p95": {
+       "r": "52.8",
+       "t": "float"
+      }
+     }
+    }
+   ],
+   "out": "workers=1 at 90%: mean wait  74.1 ms  p95  226.6 ms\nworkers=2 at 90%: mean wait  34.5 ms  p95  110.6 ms\nworkers=4 at 90%: mean wait  15.4 ms  p95   52.8 ms\n"
+  },
+  {
+   "line": 1,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "simulate": {
+       "r": "simulate",
+       "t": "function"
+      },
+      "workers": {
+       "r": "4",
+       "t": "int"
+      },
+      "mean": {
+       "r": "15.4",
+       "t": "float"
+      },
+      "p95": {
+       "r": "52.8",
+       "t": "float"
+      }
+     }
+    }
+   ],
+   "out": "workers=1 at 90%: mean wait  74.1 ms  p95  226.6 ms\nworkers=2 at 90%: mean wait  34.5 ms  p95  110.6 ms\nworkers=4 at 90%: mean wait  15.4 ms  p95   52.8 ms\n"
+  }
+ ],
+ "base": [
+  {
+   "func": "",
+   "vars": {
+    "simulate": {
+     "r": "simulate",
+     "t": "function"
+    }
+   }
+  }
+ ]
+}

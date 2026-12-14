@@ -39,6 +39,10 @@ churn = sum(r["churned"] for r in rows) / len(rows)
 print("churn rate:", round(churn, 3))
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: musteri-verisi -->
+
 ```text
 2000 customers
 id = C00-00001

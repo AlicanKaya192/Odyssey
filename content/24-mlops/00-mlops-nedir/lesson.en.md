@@ -40,6 +40,10 @@ churn = sum(r["churned"] for r in rows) / len(rows)
 print("churn rate:", round(churn, 3))
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: musteri-verisi -->
+
 ```text
 2000 customers
 id = C00-00001

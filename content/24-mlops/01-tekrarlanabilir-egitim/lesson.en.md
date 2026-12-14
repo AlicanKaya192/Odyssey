@@ -70,6 +70,10 @@ for attempt in [1, 2, 3]:
     print("attempt", attempt, "accuracy:", round(model.score(X_test, y_test), 3))
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: sabit-tohum -->
+
 ```text
 attempt 1 accuracy: 0.768
 attempt 2 accuracy: 0.768

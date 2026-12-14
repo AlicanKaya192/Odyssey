@@ -1,0 +1,739 @@
+{
+ "code": [
+  "set_alias(\"churn\", \"production\", 1)",
+  "entry = read_registry()[\"churn\"]",
+  "print(\"production is version\", entry[\"aliases\"][\"production\"])",
+  "for alias, version in entry[\"history\"]:",
+  "    print(f\"{alias} -> version {version}\")"
+ ],
+ "setup": [
+  "import json",
+  "from pathlib import Path",
+  "REGISTRY = Path(\"registry.json\")",
+  "def read_registry():",
+  "    if not REGISTRY.exists():",
+  "        return {}",
+  "    return json.loads(REGISTRY.read_text(encoding=\"utf-8\"))",
+  "def write_registry(registry):",
+  "    REGISTRY.write_text(json.dumps(registry, indent=2), encoding=\"utf-8\")",
+  "def set_alias(name, alias, version):",
+  "    registry = read_registry()",
+  "    entry = registry[name]",
+  "    entry[\"aliases\"][alias] = version",
+  "    entry[\"history\"].append([alias, version])",
+  "    write_registry(registry)",
+  "versions = [{\"version\": v, \"metrics\": {\"accuracy\": a}} for v, a in [(1, 0.813), (2, 0.786), (3, 0.818)]]",
+  "write_registry({\"churn\": {\"versions\": versions, \"aliases\": {\"production\": 3}, \"history\": [[\"production\", 1], [\"production\", 3]]}})"
+ ],
+ "notes": [
+  {
+   "line": 1,
+   "what": {
+    "tr": "`production` takma adı 1. sürüme çevrilir; kayıt dosyası güncellenir, geçmişe bir satır eklenir.",
+    "en": "The `production` alias is pointed at version 1; the registry file is updated and one line is added to the history."
+   },
+   "why": {
+    "tr": "Geri alma yeni model eğitmek değildir: yalnızca \"üretimdeki model hangisi\" bilgisi değişir. `set_alias` ve kayıt (v1, v2, v3) hazırlıkta kuruldu; üretimde şimdilik 3. sürüm var.",
+    "en": "A rollback does not train a new model: only the information \"which model is in production\" changes. `set_alias` and the registry (v1, v2, v3) were set up beforehand; version 3 is in production for now."
+   }
+  },
+  {
+   "line": 2,
+   "what": {
+    "tr": "Kayıt dosyası okunur ve `churn` modelinin kaydı `entry` olur.",
+    "en": "The registry file is read and the record of the `churn` model becomes `entry`."
+   },
+   "why": {
+    "tr": "Dosyadan okunduğu için `entry` az önce yapılan değişikliği içerir.",
+    "en": "Because it is read from the file, `entry` contains the change just made."
+   }
+  },
+  {
+   "line": 3,
+   "what": {
+    "tr": "Ekrana üretimdeki sürüm yazılır: 1.",
+    "en": "The version in production is shown: 1."
+   },
+   "why": {
+    "tr": "Takma ad 3'ten 1'e döndü; sürüm 1'in dosyası silinmediği için geri dönüş hemen oldu.",
+    "en": "The alias went from 3 back to 1; because the file of version 1 was not deleted, the return was immediate."
+   },
+   "ask": {
+    "type": "out",
+    "choices": [
+     "production is version 3",
+     "production is version 1",
+     "production is version 2"
+    ],
+    "q": {
+     "tr": "Geri alma yapıldı. Üretimdeki sürüm hangisi olarak yazılır?",
+     "en": "The rollback was done. Which version does the screen show as the one in production?"
+    },
+    "explain": {
+     "tr": "`set_alias(\"churn\", \"production\", 1)` takma adı 1'e çevirdi; kayıttan yeniden okununca 1 görünür.",
+     "en": "`set_alias(\"churn\", \"production\", 1)` pointed the alias at 1; read again from the registry it shows 1."
+    }
+   }
+  },
+  {
+   "line": 4,
+   "what": {
+    "tr": "Geçmiş listesinin ilk kaydı alınır: `alias` `'production'`, `version` 1.",
+    "en": "The first item of the history list is taken: `alias` is `'production'`, `version` is 1."
+   }
+  },
+  {
+   "line": 5,
+   "what": {
+    "tr": "İlk geçmiş satırı yazılır: `production -> version 1`.",
+    "en": "The first history line is shown: `production -> version 1`."
+   },
+   "why": {
+    "tr": "Model ilk başta 1. sürümdü; bu satır ilk yayını gösterir.",
+    "en": "The model was version 1 at first; this line shows the first release."
+   }
+  },
+  {
+   "line": 4,
+   "what": {
+    "tr": "İkinci kayıt alınır: `version` 3.",
+    "en": "The second item is taken: `version` is 3."
+   }
+  },
+  {
+   "line": 5,
+   "what": {
+    "tr": "İkinci satır yazılır: `production -> version 3`.",
+    "en": "The second line is shown: `production -> version 3`."
+   },
+   "why": {
+    "tr": "Bu, 3. sürümün üretime alındığı andır.",
+    "en": "This is the moment version 3 was put into production."
+   }
+  },
+  {
+   "line": 4,
+   "what": {
+    "tr": "Üçüncü kayıt alınır: `version` 1.",
+    "en": "The third item is taken: `version` is 1."
+   },
+   "why": {
+    "tr": "Bu kayıt az önceki `set_alias` çağrısından geldi.",
+    "en": "This item comes from the `set_alias` call we just made."
+   }
+  },
+  {
+   "line": 5,
+   "what": {
+    "tr": "Üçüncü satır yazılır: `production -> version 1`: geri alma geçmişe de yazıldı.",
+    "en": "The third line is shown: `production -> version 1`: the rollback was recorded in the history too."
+   },
+   "why": {
+    "tr": "Geçmiş silinmez, eklenir. Bu sayede ne zaman neyin üretime alındığı ve geri alındığı sonradan görülebilir.",
+    "en": "The history is never erased, only added to. So it is possible to see afterwards what was put into production and rolled back, and when."
+   }
+  },
+  {
+   "line": 4,
+   "what": {
+    "tr": "Geçmiş bitti; döngü sona erer.",
+    "en": "The history is finished; the loop ends."
+   }
+  }
+ ],
+ "steps": [
+  {
+   "line": 1,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Path": {
+       "r": "Path",
+       "t": "class"
+      },
+      "REGISTRY": {
+       "r": "Path('registry.json')",
+       "t": "WindowsPath"
+      },
+      "read_registry": {
+       "r": "read_registry",
+       "t": "function"
+      },
+      "write_registry": {
+       "r": "write_registry",
+       "t": "function"
+      },
+      "set_alias": {
+       "r": "set_alias",
+       "t": "function"
+      },
+      "versions": {
+       "r": "[{'version': 1, 'metrics': {'accuracy': 0.813}}, {'version'…",
+       "t": "list",
+       "items": [
+        "{'version': 1, 'metrics': {'accuracy': 0.813}}",
+        "{'version': 2, 'metrics': {'accuracy': 0.786}}",
+        "{'version': 3, 'metrics': {'accuracy': 0.818}}"
+       ],
+       "ref": 1
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 2,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Path": {
+       "r": "Path",
+       "t": "class"
+      },
+      "REGISTRY": {
+       "r": "Path('registry.json')",
+       "t": "WindowsPath"
+      },
+      "read_registry": {
+       "r": "read_registry",
+       "t": "function"
+      },
+      "write_registry": {
+       "r": "write_registry",
+       "t": "function"
+      },
+      "set_alias": {
+       "r": "set_alias",
+       "t": "function"
+      },
+      "versions": {
+       "r": "[{'version': 1, 'metrics': {'accuracy': 0.813}}, {'version'…",
+       "t": "list",
+       "items": [
+        "{'version': 1, 'metrics': {'accuracy': 0.813}}",
+        "{'version': 2, 'metrics': {'accuracy': 0.786}}",
+        "{'version': 3, 'metrics': {'accuracy': 0.818}}"
+       ],
+       "ref": 1
+      },
+      "entry": {
+       "r": "{'versions': [{'version': 1, 'metrics': {'accuracy': 0.813}…",
+       "t": "dict",
+       "items": [
+        "'versions': [{'version': 1, 'metrics': {'accuracy': 0.813}}, {'version'…",
+        "'aliases': {'production': 1}",
+        "'history': [['production', 1], ['production', 3], ['production', 1]]"
+       ],
+       "ref": 2
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 3,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Path": {
+       "r": "Path",
+       "t": "class"
+      },
+      "REGISTRY": {
+       "r": "Path('registry.json')",
+       "t": "WindowsPath"
+      },
+      "read_registry": {
+       "r": "read_registry",
+       "t": "function"
+      },
+      "write_registry": {
+       "r": "write_registry",
+       "t": "function"
+      },
+      "set_alias": {
+       "r": "set_alias",
+       "t": "function"
+      },
+      "versions": {
+       "r": "[{'version': 1, 'metrics': {'accuracy': 0.813}}, {'version'…",
+       "t": "list",
+       "items": [
+        "{'version': 1, 'metrics': {'accuracy': 0.813}}",
+        "{'version': 2, 'metrics': {'accuracy': 0.786}}",
+        "{'version': 3, 'metrics': {'accuracy': 0.818}}"
+       ],
+       "ref": 1
+      },
+      "entry": {
+       "r": "{'versions': [{'version': 1, 'metrics': {'accuracy': 0.813}…",
+       "t": "dict",
+       "items": [
+        "'versions': [{'version': 1, 'metrics': {'accuracy': 0.813}}, {'version'…",
+        "'aliases': {'production': 1}",
+        "'history': [['production', 1], ['production', 3], ['production', 1]]"
+       ],
+       "ref": 2
+      }
+     }
+    }
+   ],
+   "out": "production is version 1\n"
+  },
+  {
+   "line": 4,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Path": {
+       "r": "Path",
+       "t": "class"
+      },
+      "REGISTRY": {
+       "r": "Path('registry.json')",
+       "t": "WindowsPath"
+      },
+      "read_registry": {
+       "r": "read_registry",
+       "t": "function"
+      },
+      "write_registry": {
+       "r": "write_registry",
+       "t": "function"
+      },
+      "set_alias": {
+       "r": "set_alias",
+       "t": "function"
+      },
+      "versions": {
+       "r": "[{'version': 1, 'metrics': {'accuracy': 0.813}}, {'version'…",
+       "t": "list",
+       "items": [
+        "{'version': 1, 'metrics': {'accuracy': 0.813}}",
+        "{'version': 2, 'metrics': {'accuracy': 0.786}}",
+        "{'version': 3, 'metrics': {'accuracy': 0.818}}"
+       ],
+       "ref": 1
+      },
+      "entry": {
+       "r": "{'versions': [{'version': 1, 'metrics': {'accuracy': 0.813}…",
+       "t": "dict",
+       "items": [
+        "'versions': [{'version': 1, 'metrics': {'accuracy': 0.813}}, {'version'…",
+        "'aliases': {'production': 1}",
+        "'history': [['production', 1], ['production', 3], ['production', 1]]"
+       ],
+       "ref": 2
+      },
+      "alias": {
+       "r": "'production'",
+       "t": "str"
+      },
+      "version": {
+       "r": "1",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": "production is version 1\n"
+  },
+  {
+   "line": 5,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Path": {
+       "r": "Path",
+       "t": "class"
+      },
+      "REGISTRY": {
+       "r": "Path('registry.json')",
+       "t": "WindowsPath"
+      },
+      "read_registry": {
+       "r": "read_registry",
+       "t": "function"
+      },
+      "write_registry": {
+       "r": "write_registry",
+       "t": "function"
+      },
+      "set_alias": {
+       "r": "set_alias",
+       "t": "function"
+      },
+      "versions": {
+       "r": "[{'version': 1, 'metrics': {'accuracy': 0.813}}, {'version'…",
+       "t": "list",
+       "items": [
+        "{'version': 1, 'metrics': {'accuracy': 0.813}}",
+        "{'version': 2, 'metrics': {'accuracy': 0.786}}",
+        "{'version': 3, 'metrics': {'accuracy': 0.818}}"
+       ],
+       "ref": 1
+      },
+      "entry": {
+       "r": "{'versions': [{'version': 1, 'metrics': {'accuracy': 0.813}…",
+       "t": "dict",
+       "items": [
+        "'versions': [{'version': 1, 'metrics': {'accuracy': 0.813}}, {'version'…",
+        "'aliases': {'production': 1}",
+        "'history': [['production', 1], ['production', 3], ['production', 1]]"
+       ],
+       "ref": 2
+      },
+      "alias": {
+       "r": "'production'",
+       "t": "str"
+      },
+      "version": {
+       "r": "1",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": "production is version 1\nproduction -> version 1\n"
+  },
+  {
+   "line": 4,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Path": {
+       "r": "Path",
+       "t": "class"
+      },
+      "REGISTRY": {
+       "r": "Path('registry.json')",
+       "t": "WindowsPath"
+      },
+      "read_registry": {
+       "r": "read_registry",
+       "t": "function"
+      },
+      "write_registry": {
+       "r": "write_registry",
+       "t": "function"
+      },
+      "set_alias": {
+       "r": "set_alias",
+       "t": "function"
+      },
+      "versions": {
+       "r": "[{'version': 1, 'metrics': {'accuracy': 0.813}}, {'version'…",
+       "t": "list",
+       "items": [
+        "{'version': 1, 'metrics': {'accuracy': 0.813}}",
+        "{'version': 2, 'metrics': {'accuracy': 0.786}}",
+        "{'version': 3, 'metrics': {'accuracy': 0.818}}"
+       ],
+       "ref": 1
+      },
+      "entry": {
+       "r": "{'versions': [{'version': 1, 'metrics': {'accuracy': 0.813}…",
+       "t": "dict",
+       "items": [
+        "'versions': [{'version': 1, 'metrics': {'accuracy': 0.813}}, {'version'…",
+        "'aliases': {'production': 1}",
+        "'history': [['production', 1], ['production', 3], ['production', 1]]"
+       ],
+       "ref": 2
+      },
+      "alias": {
+       "r": "'production'",
+       "t": "str"
+      },
+      "version": {
+       "r": "3",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": "production is version 1\nproduction -> version 1\n"
+  },
+  {
+   "line": 5,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Path": {
+       "r": "Path",
+       "t": "class"
+      },
+      "REGISTRY": {
+       "r": "Path('registry.json')",
+       "t": "WindowsPath"
+      },
+      "read_registry": {
+       "r": "read_registry",
+       "t": "function"
+      },
+      "write_registry": {
+       "r": "write_registry",
+       "t": "function"
+      },
+      "set_alias": {
+       "r": "set_alias",
+       "t": "function"
+      },
+      "versions": {
+       "r": "[{'version': 1, 'metrics': {'accuracy': 0.813}}, {'version'…",
+       "t": "list",
+       "items": [
+        "{'version': 1, 'metrics': {'accuracy': 0.813}}",
+        "{'version': 2, 'metrics': {'accuracy': 0.786}}",
+        "{'version': 3, 'metrics': {'accuracy': 0.818}}"
+       ],
+       "ref": 1
+      },
+      "entry": {
+       "r": "{'versions': [{'version': 1, 'metrics': {'accuracy': 0.813}…",
+       "t": "dict",
+       "items": [
+        "'versions': [{'version': 1, 'metrics': {'accuracy': 0.813}}, {'version'…",
+        "'aliases': {'production': 1}",
+        "'history': [['production', 1], ['production', 3], ['production', 1]]"
+       ],
+       "ref": 2
+      },
+      "alias": {
+       "r": "'production'",
+       "t": "str"
+      },
+      "version": {
+       "r": "3",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": "production is version 1\nproduction -> version 1\nproduction -> version 3\n"
+  },
+  {
+   "line": 4,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Path": {
+       "r": "Path",
+       "t": "class"
+      },
+      "REGISTRY": {
+       "r": "Path('registry.json')",
+       "t": "WindowsPath"
+      },
+      "read_registry": {
+       "r": "read_registry",
+       "t": "function"
+      },
+      "write_registry": {
+       "r": "write_registry",
+       "t": "function"
+      },
+      "set_alias": {
+       "r": "set_alias",
+       "t": "function"
+      },
+      "versions": {
+       "r": "[{'version': 1, 'metrics': {'accuracy': 0.813}}, {'version'…",
+       "t": "list",
+       "items": [
+        "{'version': 1, 'metrics': {'accuracy': 0.813}}",
+        "{'version': 2, 'metrics': {'accuracy': 0.786}}",
+        "{'version': 3, 'metrics': {'accuracy': 0.818}}"
+       ],
+       "ref": 1
+      },
+      "entry": {
+       "r": "{'versions': [{'version': 1, 'metrics': {'accuracy': 0.813}…",
+       "t": "dict",
+       "items": [
+        "'versions': [{'version': 1, 'metrics': {'accuracy': 0.813}}, {'version'…",
+        "'aliases': {'production': 1}",
+        "'history': [['production', 1], ['production', 3], ['production', 1]]"
+       ],
+       "ref": 2
+      },
+      "alias": {
+       "r": "'production'",
+       "t": "str"
+      },
+      "version": {
+       "r": "1",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": "production is version 1\nproduction -> version 1\nproduction -> version 3\n"
+  },
+  {
+   "line": 5,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Path": {
+       "r": "Path",
+       "t": "class"
+      },
+      "REGISTRY": {
+       "r": "Path('registry.json')",
+       "t": "WindowsPath"
+      },
+      "read_registry": {
+       "r": "read_registry",
+       "t": "function"
+      },
+      "write_registry": {
+       "r": "write_registry",
+       "t": "function"
+      },
+      "set_alias": {
+       "r": "set_alias",
+       "t": "function"
+      },
+      "versions": {
+       "r": "[{'version': 1, 'metrics': {'accuracy': 0.813}}, {'version'…",
+       "t": "list",
+       "items": [
+        "{'version': 1, 'metrics': {'accuracy': 0.813}}",
+        "{'version': 2, 'metrics': {'accuracy': 0.786}}",
+        "{'version': 3, 'metrics': {'accuracy': 0.818}}"
+       ],
+       "ref": 1
+      },
+      "entry": {
+       "r": "{'versions': [{'version': 1, 'metrics': {'accuracy': 0.813}…",
+       "t": "dict",
+       "items": [
+        "'versions': [{'version': 1, 'metrics': {'accuracy': 0.813}}, {'version'…",
+        "'aliases': {'production': 1}",
+        "'history': [['production', 1], ['production', 3], ['production', 1]]"
+       ],
+       "ref": 2
+      },
+      "alias": {
+       "r": "'production'",
+       "t": "str"
+      },
+      "version": {
+       "r": "1",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": "production is version 1\nproduction -> version 1\nproduction -> version 3\nproduction -> version 1\n"
+  },
+  {
+   "line": 4,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Path": {
+       "r": "Path",
+       "t": "class"
+      },
+      "REGISTRY": {
+       "r": "Path('registry.json')",
+       "t": "WindowsPath"
+      },
+      "read_registry": {
+       "r": "read_registry",
+       "t": "function"
+      },
+      "write_registry": {
+       "r": "write_registry",
+       "t": "function"
+      },
+      "set_alias": {
+       "r": "set_alias",
+       "t": "function"
+      },
+      "versions": {
+       "r": "[{'version': 1, 'metrics': {'accuracy': 0.813}}, {'version'…",
+       "t": "list",
+       "items": [
+        "{'version': 1, 'metrics': {'accuracy': 0.813}}",
+        "{'version': 2, 'metrics': {'accuracy': 0.786}}",
+        "{'version': 3, 'metrics': {'accuracy': 0.818}}"
+       ],
+       "ref": 1
+      },
+      "entry": {
+       "r": "{'versions': [{'version': 1, 'metrics': {'accuracy': 0.813}…",
+       "t": "dict",
+       "items": [
+        "'versions': [{'version': 1, 'metrics': {'accuracy': 0.813}}, {'version'…",
+        "'aliases': {'production': 1}",
+        "'history': [['production', 1], ['production', 3], ['production', 1]]"
+       ],
+       "ref": 2
+      },
+      "alias": {
+       "r": "'production'",
+       "t": "str"
+      },
+      "version": {
+       "r": "1",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": "production is version 1\nproduction -> version 1\nproduction -> version 3\nproduction -> version 1\n"
+  }
+ ],
+ "base": [
+  {
+   "func": "",
+   "vars": {
+    "Path": {
+     "r": "Path",
+     "t": "class"
+    },
+    "REGISTRY": {
+     "r": "Path('registry.json')",
+     "t": "WindowsPath"
+    },
+    "read_registry": {
+     "r": "read_registry",
+     "t": "function"
+    },
+    "write_registry": {
+     "r": "write_registry",
+     "t": "function"
+    },
+    "set_alias": {
+     "r": "set_alias",
+     "t": "function"
+    },
+    "versions": {
+     "r": "[{'version': 1, 'metrics': {'accuracy': 0.813}}, {'version'…",
+     "t": "list",
+     "items": [
+      "{'version': 1, 'metrics': {'accuracy': 0.813}}",
+      "{'version': 2, 'metrics': {'accuracy': 0.786}}",
+      "{'version': 3, 'metrics': {'accuracy': 0.818}}"
+     ],
+     "ref": 1
+    }
+   }
+  }
+ ]
+}

@@ -1,0 +1,1041 @@
+{
+ "code": [
+  "class FeatureStore:",
+  "    def __init__(self):",
+  "        self.history = {}",
+  "",
+  "    def write(self, customer, day, values):",
+  "        self.history.setdefault(customer, []).append([day, values])",
+  "",
+  "    def offline(self, customer, day):",
+  "        return as_of(self.history[customer], day)",
+  "",
+  "    def online(self, customer):",
+  "        return self.history[customer][-1][1]",
+  "",
+  "",
+  "store = FeatureStore()",
+  "store.write(\"C7\", \"2026-01-01\", {\"support_calls\": 0, \"usage_hours\": 35.0})",
+  "store.write(\"C7\", \"2026-02-01\", {\"support_calls\": 1, \"usage_hours\": 28.0})",
+  "store.write(\"C7\", \"2026-03-01\", {\"support_calls\": 4, \"usage_hours\": 9.0})",
+  "print(\"for training, as of 2026-02-15:\", store.offline(\"C7\", \"2026-02-15\"))",
+  "print(\"for serving, now:\", store.online(\"C7\"))"
+ ],
+ "setup": [
+  "def as_of(history, day):",
+  "    value = None",
+  "    for when, known in history:",
+  "        if when <= day:",
+  "            value = known",
+  "        else:",
+  "            break",
+  "    return value"
+ ],
+ "notes": [
+  {
+   "line": 1,
+   "what": {
+    "tr": "`FeatureStore` sınıfı (kalıbı) tanımlanır; üç yöntemi var: `write`, `offline`, `online`.",
+    "en": "The `FeatureStore` class (the template) is defined; it has three methods: `write`, `offline` and `online`."
+   },
+   "why": {
+    "tr": "Özellik deposu, müşteri özelliklerini tarihleriyle saklar. Eğitim ve sunma aynı depodan okuduğu için aynı tanımı kullanır. `as_of` önceden hazırlandı.",
+    "en": "A feature store keeps customer features together with their dates. Training and serving read from the same store, so they use the same definition. `as_of` was prepared beforehand."
+   }
+  },
+  {
+   "line": 15,
+   "what": {
+    "tr": "`FeatureStore()` ile bir depo oluşturulur; `__init__` çalışır.",
+    "en": "`FeatureStore()` creates a store; `__init__` runs."
+   },
+   "why": {
+    "tr": "`self`, oluşturulmakta olan deponun kendisidir.",
+    "en": "`self` is the store that is being created."
+   }
+  },
+  {
+   "line": 3,
+   "what": {
+    "tr": "Depo boş bir `history` sözlüğüyle başlar.",
+    "en": "The store starts with an empty `history` dictionary."
+   },
+   "why": {
+    "tr": "Sözlük, müşteri numarasından o müşterinin tarihli kayıtlarına gider.",
+    "en": "The dictionary goes from a customer ID to that customer's dated records."
+   }
+  },
+  {
+   "line": 3,
+   "kind": "return",
+   "what": {
+    "tr": "`__init__` bitti; yeni depo `store` adını alır.",
+    "en": "`__init__` finished; the new store gets the name `store`."
+   }
+  },
+  {
+   "line": 16,
+   "what": {
+    "tr": "`C7` müşterisinin 1 Ocak değerleri yazılır: 0 destek araması, 35 saat kullanım.",
+    "en": "The values of customer `C7` for 1 January are written: 0 support calls, 35 hours of use."
+   }
+  },
+  {
+   "line": 6,
+   "what": {
+    "tr": "`setdefault` müşteri için boş bir liste açar ve `[tarih, değerler]` çifti eklenir.",
+    "en": "`setdefault` opens an empty list for the customer and the pair `[date, values]` is added."
+   },
+   "why": {
+    "tr": "Müşteri daha önce yoksa liste açılır, varsa mevcut liste kullanılır. Kayıtlar eklendikleri sırayla, yani tarih sırasıyla durur.",
+    "en": "If the customer is new, a list is opened; otherwise the existing list is used. Records stay in the order they were added, which is date order."
+   }
+  },
+  {
+   "line": 6,
+   "kind": "return",
+   "what": {
+    "tr": "`write` bitti; hiçbir şey döndürmez.",
+    "en": "`write` finished; it returns nothing."
+   }
+  },
+  {
+   "line": 17,
+   "what": {
+    "tr": "1 Şubat değerleri yazılır: 1 arama, 28 saat.",
+    "en": "The values for 1 February are written: 1 call, 28 hours."
+   }
+  },
+  {
+   "line": 6,
+   "what": {
+    "tr": "Aynı müşterinin listesine ikinci kayıt eklenir.",
+    "en": "A second record is added to the same customer's list."
+   },
+   "why": {
+    "tr": "Eski kayıt silinmez; geçmiş korunur, çünkü eğitim geçmişteki bir günü sorgulayacak.",
+    "en": "The old record is not removed; the history is kept, because training will ask about a day in the past."
+   }
+  },
+  {
+   "line": 6,
+   "kind": "return",
+   "what": {
+    "tr": "`write` bitti.",
+    "en": "`write` finished."
+   }
+  },
+  {
+   "line": 18,
+   "what": {
+    "tr": "1 Mart değerleri yazılır: 4 arama, 9 saat.",
+    "en": "The values for 1 March are written: 4 calls, 9 hours."
+   },
+   "why": {
+    "tr": "Müşteri aramayı artırmış ve kullanımı azaltmış: ayrılmaya yakın bir görünüm.",
+    "en": "The customer calls more and uses the service less: it looks like someone about to leave."
+   }
+  },
+  {
+   "line": 6,
+   "what": {
+    "tr": "Üçüncü kayıt listeye eklenir; `C7`'nin üç tarihli kaydı olur.",
+    "en": "The third record is added; `C7` now has three dated records."
+   }
+  },
+  {
+   "line": 6,
+   "kind": "return",
+   "what": {
+    "tr": "`write` bitti.",
+    "en": "`write` finished."
+   }
+  },
+  {
+   "line": 19,
+   "what": {
+    "tr": "Eğitim için `offline` çağrılır: `C7`, 15 Şubat.",
+    "en": "`offline` is called for training: `C7`, 15 February."
+   }
+  },
+  {
+   "line": 9,
+   "what": {
+    "tr": "`as_of` 15 Şubat'ta bilinen son kaydı arar.",
+    "en": "`as_of` looks for the last record known on 15 February."
+   },
+   "why": {
+    "tr": "1 Ocak ve 1 Şubat 15 Şubat'tan önce; 1 Mart sonra olduğu için döngü orada durur. Bilinen son kayıt 1 Şubat'ınki.",
+    "en": "1 January and 1 February are before 15 February; 1 March is after, so the loop stops there. The last known record is the one from 1 February."
+   }
+  },
+  {
+   "line": 9,
+   "kind": "return",
+   "what": {
+    "tr": "`offline` 1 Şubat değerlerini döndürür ve ekrana yazılır.",
+    "en": "`offline` returns the 1 February values and they are shown."
+   },
+   "why": {
+    "tr": "Eğitimde 15 Şubat'taki bir müşteriye 4 arama değil 1 arama verilir: gelecekten bilgi sızmaz.",
+    "en": "In training, a customer on 15 February gets 1 call, not 4: no information leaks from the future."
+   },
+   "ask": {
+    "type": "out",
+    "choices": [
+     "for training, as of 2026-02-15: {'support_calls': 4, 'usage_hours': 9.0}",
+     "for training, as of 2026-02-15: {'support_calls': 1, 'usage_hours': 28.0}",
+     "for training, as of 2026-02-15: {'support_calls': 0, 'usage_hours': 35.0}"
+    ],
+    "q": {
+     "tr": "Üç kayıt var: Ocak, Şubat ve Mart. 15 Şubat için eğitim hangisini görür?",
+     "en": "There are three records: January, February and March. Which one does training see for 15 February?"
+    },
+    "explain": {
+     "tr": "O gün bilinen son kayıt 1 Şubat'tır. Mart henüz olmadı; onu kullanmak geleceği bilmek olurdu.",
+     "en": "The last record known that day is 1 February. March has not happened yet; using it would mean knowing the future."
+    }
+   }
+  },
+  {
+   "line": 20,
+   "what": {
+    "tr": "Sunma için `online` çağrılır: yalnızca müşteri numarası verilir.",
+    "en": "`online` is called for serving: only the customer ID is given."
+   }
+  },
+  {
+   "line": 12,
+   "what": {
+    "tr": "`online` listenin son kaydını alır: `[-1]` son çifti, `[1]` değerleri verir.",
+    "en": "`online` takes the last record of the list: `[-1]` is the last pair and `[1]` is its values."
+   },
+   "why": {
+    "tr": "Sunma anında \"şimdi\" önemlidir; en güncel değer yeterli, tarih sorgulamak gerekmez.",
+    "en": "At serving time \"now\" is what matters; the latest value is enough and no date has to be queried."
+   }
+  },
+  {
+   "line": 12,
+   "kind": "return",
+   "what": {
+    "tr": "`online` 1 Mart değerlerini döndürür ve ekrana yazılır.",
+    "en": "`online` returns the 1 March values and they are shown."
+   },
+   "why": {
+    "tr": "Aynı müşteri için iki depo iki farklı cevap verir; ikisi de doğru, çünkü sordukları an farklı.",
+    "en": "The two stores give two different answers for the same customer; both are right because they ask about different moments."
+   },
+   "ask": {
+    "type": "out",
+    "choices": [
+     "for serving, now: {'support_calls': 1, 'usage_hours': 28.0}",
+     "for serving, now: {'support_calls': 4, 'usage_hours': 9.0}",
+     "for serving, now: {'support_calls': 0, 'usage_hours': 35.0}"
+    ],
+    "q": {
+     "tr": "Şimdi müşteri sunma sırasında soruluyor. `online` hangi değerleri verir?",
+     "en": "Now the customer is asked about at serving time. Which values does `online` give?"
+    },
+    "explain": {
+     "tr": "Sunmada en güncel değer gerekir: son yazılan kayıt, yani 1 Mart (4 arama).",
+     "en": "Serving needs the latest value: the last record written, that is 1 March (4 calls)."
+    }
+   }
+  }
+ ],
+ "steps": [
+  {
+   "line": 1,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "as_of": {
+       "r": "as_of",
+       "t": "function"
+      },
+      "FeatureStore": {
+       "r": "FeatureStore",
+       "t": "class"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 15,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "as_of": {
+       "r": "as_of",
+       "t": "function"
+      },
+      "FeatureStore": {
+       "r": "FeatureStore",
+       "t": "class"
+      }
+     }
+    },
+    {
+     "func": "__init__",
+     "vars": {
+      "self": {
+       "r": "FeatureStore",
+       "t": "FeatureStore",
+       "items": [],
+       "ref": 1
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 3,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "as_of": {
+       "r": "as_of",
+       "t": "function"
+      },
+      "FeatureStore": {
+       "r": "FeatureStore",
+       "t": "class"
+      }
+     }
+    },
+    {
+     "func": "__init__",
+     "vars": {
+      "self": {
+       "r": "FeatureStore",
+       "t": "FeatureStore",
+       "items": [
+        "history: {}"
+       ],
+       "ref": 1
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 3,
+   "kind": "return",
+   "value": "None",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "as_of": {
+       "r": "as_of",
+       "t": "function"
+      },
+      "FeatureStore": {
+       "r": "FeatureStore",
+       "t": "class"
+      },
+      "store": {
+       "r": "FeatureStore",
+       "t": "FeatureStore",
+       "items": [
+        "history: {}"
+       ],
+       "ref": 1
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 16,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "as_of": {
+       "r": "as_of",
+       "t": "function"
+      },
+      "FeatureStore": {
+       "r": "FeatureStore",
+       "t": "class"
+      },
+      "store": {
+       "r": "FeatureStore",
+       "t": "FeatureStore",
+       "items": [
+        "history: {}"
+       ],
+       "ref": 1
+      }
+     }
+    },
+    {
+     "func": "write",
+     "vars": {
+      "self": {
+       "r": "FeatureStore",
+       "t": "FeatureStore",
+       "items": [
+        "history: {}"
+       ],
+       "ref": 1
+      },
+      "customer": {
+       "r": "'C7'",
+       "t": "str"
+      },
+      "day": {
+       "r": "'2026-01-01'",
+       "t": "str"
+      },
+      "values": {
+       "r": "{'support_calls': 0, 'usage_hours': 35.0}",
+       "t": "dict",
+       "items": [
+        "'support_calls': 0",
+        "'usage_hours': 35.0"
+       ],
+       "ref": 2
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 6,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "as_of": {
+       "r": "as_of",
+       "t": "function"
+      },
+      "FeatureStore": {
+       "r": "FeatureStore",
+       "t": "class"
+      },
+      "store": {
+       "r": "FeatureStore",
+       "t": "FeatureStore",
+       "items": [
+        "history: {'C7': [['2026-01-01', {'support_calls': 0, 'usage_hours': …"
+       ],
+       "ref": 1
+      }
+     }
+    },
+    {
+     "func": "write",
+     "vars": {
+      "self": {
+       "r": "FeatureStore",
+       "t": "FeatureStore",
+       "items": [
+        "history: {'C7': [['2026-01-01', {'support_calls': 0, 'usage_hours': …"
+       ],
+       "ref": 1
+      },
+      "customer": {
+       "r": "'C7'",
+       "t": "str"
+      },
+      "day": {
+       "r": "'2026-01-01'",
+       "t": "str"
+      },
+      "values": {
+       "r": "{'support_calls': 0, 'usage_hours': 35.0}",
+       "t": "dict",
+       "items": [
+        "'support_calls': 0",
+        "'usage_hours': 35.0"
+       ],
+       "ref": 2
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 6,
+   "kind": "return",
+   "value": "None",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "as_of": {
+       "r": "as_of",
+       "t": "function"
+      },
+      "FeatureStore": {
+       "r": "FeatureStore",
+       "t": "class"
+      },
+      "store": {
+       "r": "FeatureStore",
+       "t": "FeatureStore",
+       "items": [
+        "history: {'C7': [['2026-01-01', {'support_calls': 0, 'usage_hours': …"
+       ],
+       "ref": 1
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 17,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "as_of": {
+       "r": "as_of",
+       "t": "function"
+      },
+      "FeatureStore": {
+       "r": "FeatureStore",
+       "t": "class"
+      },
+      "store": {
+       "r": "FeatureStore",
+       "t": "FeatureStore",
+       "items": [
+        "history: {'C7': [['2026-01-01', {'support_calls': 0, 'usage_hours': …"
+       ],
+       "ref": 1
+      }
+     }
+    },
+    {
+     "func": "write",
+     "vars": {
+      "self": {
+       "r": "FeatureStore",
+       "t": "FeatureStore",
+       "items": [
+        "history: {'C7': [['2026-01-01', {'support_calls': 0, 'usage_hours': …"
+       ],
+       "ref": 1
+      },
+      "customer": {
+       "r": "'C7'",
+       "t": "str"
+      },
+      "day": {
+       "r": "'2026-02-01'",
+       "t": "str"
+      },
+      "values": {
+       "r": "{'support_calls': 1, 'usage_hours': 28.0}",
+       "t": "dict",
+       "items": [
+        "'support_calls': 1",
+        "'usage_hours': 28.0"
+       ],
+       "ref": 3
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 6,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "as_of": {
+       "r": "as_of",
+       "t": "function"
+      },
+      "FeatureStore": {
+       "r": "FeatureStore",
+       "t": "class"
+      },
+      "store": {
+       "r": "FeatureStore",
+       "t": "FeatureStore",
+       "items": [
+        "history: {'C7': [['2026-01-01', {'support_calls': 0, 'usage_hours': …"
+       ],
+       "ref": 1
+      }
+     }
+    },
+    {
+     "func": "write",
+     "vars": {
+      "self": {
+       "r": "FeatureStore",
+       "t": "FeatureStore",
+       "items": [
+        "history: {'C7': [['2026-01-01', {'support_calls': 0, 'usage_hours': …"
+       ],
+       "ref": 1
+      },
+      "customer": {
+       "r": "'C7'",
+       "t": "str"
+      },
+      "day": {
+       "r": "'2026-02-01'",
+       "t": "str"
+      },
+      "values": {
+       "r": "{'support_calls': 1, 'usage_hours': 28.0}",
+       "t": "dict",
+       "items": [
+        "'support_calls': 1",
+        "'usage_hours': 28.0"
+       ],
+       "ref": 3
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 6,
+   "kind": "return",
+   "value": "None",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "as_of": {
+       "r": "as_of",
+       "t": "function"
+      },
+      "FeatureStore": {
+       "r": "FeatureStore",
+       "t": "class"
+      },
+      "store": {
+       "r": "FeatureStore",
+       "t": "FeatureStore",
+       "items": [
+        "history: {'C7': [['2026-01-01', {'support_calls': 0, 'usage_hours': …"
+       ],
+       "ref": 1
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 18,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "as_of": {
+       "r": "as_of",
+       "t": "function"
+      },
+      "FeatureStore": {
+       "r": "FeatureStore",
+       "t": "class"
+      },
+      "store": {
+       "r": "FeatureStore",
+       "t": "FeatureStore",
+       "items": [
+        "history: {'C7': [['2026-01-01', {'support_calls': 0, 'usage_hours': …"
+       ],
+       "ref": 1
+      }
+     }
+    },
+    {
+     "func": "write",
+     "vars": {
+      "self": {
+       "r": "FeatureStore",
+       "t": "FeatureStore",
+       "items": [
+        "history: {'C7': [['2026-01-01', {'support_calls': 0, 'usage_hours': …"
+       ],
+       "ref": 1
+      },
+      "customer": {
+       "r": "'C7'",
+       "t": "str"
+      },
+      "day": {
+       "r": "'2026-03-01'",
+       "t": "str"
+      },
+      "values": {
+       "r": "{'support_calls': 4, 'usage_hours': 9.0}",
+       "t": "dict",
+       "items": [
+        "'support_calls': 4",
+        "'usage_hours': 9.0"
+       ],
+       "ref": 4
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 6,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "as_of": {
+       "r": "as_of",
+       "t": "function"
+      },
+      "FeatureStore": {
+       "r": "FeatureStore",
+       "t": "class"
+      },
+      "store": {
+       "r": "FeatureStore",
+       "t": "FeatureStore",
+       "items": [
+        "history: {'C7': [['2026-01-01', {'support_calls': 0, 'usage_hours': …"
+       ],
+       "ref": 1
+      }
+     }
+    },
+    {
+     "func": "write",
+     "vars": {
+      "self": {
+       "r": "FeatureStore",
+       "t": "FeatureStore",
+       "items": [
+        "history: {'C7': [['2026-01-01', {'support_calls': 0, 'usage_hours': …"
+       ],
+       "ref": 1
+      },
+      "customer": {
+       "r": "'C7'",
+       "t": "str"
+      },
+      "day": {
+       "r": "'2026-03-01'",
+       "t": "str"
+      },
+      "values": {
+       "r": "{'support_calls': 4, 'usage_hours': 9.0}",
+       "t": "dict",
+       "items": [
+        "'support_calls': 4",
+        "'usage_hours': 9.0"
+       ],
+       "ref": 4
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 6,
+   "kind": "return",
+   "value": "None",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "as_of": {
+       "r": "as_of",
+       "t": "function"
+      },
+      "FeatureStore": {
+       "r": "FeatureStore",
+       "t": "class"
+      },
+      "store": {
+       "r": "FeatureStore",
+       "t": "FeatureStore",
+       "items": [
+        "history: {'C7': [['2026-01-01', {'support_calls': 0, 'usage_hours': …"
+       ],
+       "ref": 1
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 19,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "as_of": {
+       "r": "as_of",
+       "t": "function"
+      },
+      "FeatureStore": {
+       "r": "FeatureStore",
+       "t": "class"
+      },
+      "store": {
+       "r": "FeatureStore",
+       "t": "FeatureStore",
+       "items": [
+        "history: {'C7': [['2026-01-01', {'support_calls': 0, 'usage_hours': …"
+       ],
+       "ref": 1
+      }
+     }
+    },
+    {
+     "func": "offline",
+     "vars": {
+      "self": {
+       "r": "FeatureStore",
+       "t": "FeatureStore",
+       "items": [
+        "history: {'C7': [['2026-01-01', {'support_calls': 0, 'usage_hours': …"
+       ],
+       "ref": 1
+      },
+      "customer": {
+       "r": "'C7'",
+       "t": "str"
+      },
+      "day": {
+       "r": "'2026-02-15'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 9,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "as_of": {
+       "r": "as_of",
+       "t": "function"
+      },
+      "FeatureStore": {
+       "r": "FeatureStore",
+       "t": "class"
+      },
+      "store": {
+       "r": "FeatureStore",
+       "t": "FeatureStore",
+       "items": [
+        "history: {'C7': [['2026-01-01', {'support_calls': 0, 'usage_hours': …"
+       ],
+       "ref": 1
+      }
+     }
+    },
+    {
+     "func": "offline",
+     "vars": {
+      "self": {
+       "r": "FeatureStore",
+       "t": "FeatureStore",
+       "items": [
+        "history: {'C7': [['2026-01-01', {'support_calls': 0, 'usage_hours': …"
+       ],
+       "ref": 1
+      },
+      "customer": {
+       "r": "'C7'",
+       "t": "str"
+      },
+      "day": {
+       "r": "'2026-02-15'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 9,
+   "kind": "return",
+   "value": "{'support_calls': 1, 'usage_hours': 28.0}",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "as_of": {
+       "r": "as_of",
+       "t": "function"
+      },
+      "FeatureStore": {
+       "r": "FeatureStore",
+       "t": "class"
+      },
+      "store": {
+       "r": "FeatureStore",
+       "t": "FeatureStore",
+       "items": [
+        "history: {'C7': [['2026-01-01', {'support_calls': 0, 'usage_hours': …"
+       ],
+       "ref": 1
+      }
+     }
+    }
+   ],
+   "out": "for training, as of 2026-02-15: {'support_calls': 1, 'usage_hours': 28.0}\n"
+  },
+  {
+   "line": 20,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "as_of": {
+       "r": "as_of",
+       "t": "function"
+      },
+      "FeatureStore": {
+       "r": "FeatureStore",
+       "t": "class"
+      },
+      "store": {
+       "r": "FeatureStore",
+       "t": "FeatureStore",
+       "items": [
+        "history: {'C7': [['2026-01-01', {'support_calls': 0, 'usage_hours': …"
+       ],
+       "ref": 1
+      }
+     }
+    },
+    {
+     "func": "online",
+     "vars": {
+      "self": {
+       "r": "FeatureStore",
+       "t": "FeatureStore",
+       "items": [
+        "history: {'C7': [['2026-01-01', {'support_calls': 0, 'usage_hours': …"
+       ],
+       "ref": 1
+      },
+      "customer": {
+       "r": "'C7'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": "for training, as of 2026-02-15: {'support_calls': 1, 'usage_hours': 28.0}\n"
+  },
+  {
+   "line": 12,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "as_of": {
+       "r": "as_of",
+       "t": "function"
+      },
+      "FeatureStore": {
+       "r": "FeatureStore",
+       "t": "class"
+      },
+      "store": {
+       "r": "FeatureStore",
+       "t": "FeatureStore",
+       "items": [
+        "history: {'C7': [['2026-01-01', {'support_calls': 0, 'usage_hours': …"
+       ],
+       "ref": 1
+      }
+     }
+    },
+    {
+     "func": "online",
+     "vars": {
+      "self": {
+       "r": "FeatureStore",
+       "t": "FeatureStore",
+       "items": [
+        "history: {'C7': [['2026-01-01', {'support_calls': 0, 'usage_hours': …"
+       ],
+       "ref": 1
+      },
+      "customer": {
+       "r": "'C7'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": "for training, as of 2026-02-15: {'support_calls': 1, 'usage_hours': 28.0}\n"
+  },
+  {
+   "line": 12,
+   "kind": "return",
+   "value": "{'support_calls': 4, 'usage_hours': 9.0}",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "as_of": {
+       "r": "as_of",
+       "t": "function"
+      },
+      "FeatureStore": {
+       "r": "FeatureStore",
+       "t": "class"
+      },
+      "store": {
+       "r": "FeatureStore",
+       "t": "FeatureStore",
+       "items": [
+        "history: {'C7': [['2026-01-01', {'support_calls': 0, 'usage_hours': …"
+       ],
+       "ref": 1
+      }
+     }
+    }
+   ],
+   "out": "for training, as of 2026-02-15: {'support_calls': 1, 'usage_hours': 28.0}\nfor serving, now: {'support_calls': 4, 'usage_hours': 9.0}\n"
+  }
+ ],
+ "base": [
+  {
+   "func": "",
+   "vars": {
+    "as_of": {
+     "r": "as_of",
+     "t": "function"
+    }
+   }
+  }
+ ]
+}

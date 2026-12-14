@@ -1,0 +1,1940 @@
+{
+ "code": [
+  "from sklearn.ensemble import RandomForestClassifier",
+  "from ml_data import make_customers, NUMERIC",
+  "",
+  "",
+  "def to_xy(rows):",
+  "    X = [[r[c] for c in NUMERIC] + [1 if r[\"plan\"] == \"pro\" else 0] for r in rows]",
+  "    y = [r[\"churned\"] for r in rows]",
+  "    return X, y",
+  "",
+  "",
+  "X_test, y_test = to_xy(make_customers(500, seed=99))",
+  "",
+  "",
+  "def evaluate(rows):",
+  "    model = RandomForestClassifier(n_estimators=50, random_state=0)",
+  "    model.fit(*to_xy(rows))",
+  "    return round(model.score(X_test, y_test), 3)",
+  "",
+  "",
+  "print(\"clean batch:\", evaluate(make_customers(2000)))"
+ ],
+ "setup": [
+  "import math, random",
+  "def make_customers(n, seed=7, month=0):",
+  "    rng, shift, rows = random.Random(f\"{seed}-{month}\"), min(month, 6) / 6, []",
+  "    fee_w, calls_w = (0.04, 0.9) if month < 4 else (0.15, 0.1)",
+  "    for i in range(n):",
+  "        plan = \"pro\" if rng.random() < 0.4 else \"basic\"",
+  "        row = {\"id\": f\"C{month:02d}-{i + 1:05d}\", \"tenure\": rng.randint(1, 72),",
+  "               \"monthly_fee\": round(max(5.0, rng.gauss((45.0 if plan == \"pro\" else 20.0) + 6 * shift, 4)), 2),",
+  "               \"support_calls\": min(10, int(rng.expovariate(1 / (1.2 + shift)))),",
+  "               \"usage_hours\": round(max(0.0, rng.gauss(32 - 10 * shift, 9)), 1), \"plan\": plan}",
+  "        score = (0.3 - 0.06 * row[\"tenure\"] + fee_w * (row[\"monthly_fee\"] - 30)",
+  "                 + calls_w * row[\"support_calls\"] - 0.09 * (row[\"usage_hours\"] - 30))",
+  "        row[\"churned\"] = 1 if rng.random() < 1 / (1 + math.exp(-score)) else 0",
+  "        rows.append(row)",
+  "    return rows",
+  "import sys, types",
+  "ml_data = types.ModuleType(\"ml_data\")",
+  "ml_data.make_customers, ml_data.NUMERIC = make_customers, [\"tenure\", \"monthly_fee\", \"support_calls\", \"usage_hours\"]",
+  "sys.modules[\"ml_data\"] = ml_data"
+ ],
+ "notes": [
+  {
+   "line": 1,
+   "what": {
+    "tr": "`RandomForestClassifier` (rastgele orman modeli) içe aktarılır.",
+    "en": "`RandomForestClassifier` (the random forest model) is imported."
+   }
+  },
+  {
+   "line": 2,
+   "what": {
+    "tr": "`make_customers` ve `NUMERIC` (dört sayısal sütunun adı) içe aktarılır.",
+    "en": "`make_customers` and `NUMERIC` (the names of the four numeric columns) are imported."
+   }
+  },
+  {
+   "line": 5,
+   "what": {
+    "tr": "`to_xy` tanımlanır; çalışmaz, yalnızca hazır olur.",
+    "en": "`to_xy` is defined; it does not run yet, it is only made ready."
+   },
+   "why": {
+    "tr": "Fonksiyon müşteri satırlarını modelin anladığı sayı tablosuna (`X`) ve cevap listesine (`y`) çevirir.",
+    "en": "The function turns customer rows into a table of numbers (`X`) and a list of answers (`y`), which is what the model understands."
+   }
+  },
+  {
+   "line": 11,
+   "what": {
+    "tr": "Test kümesi için 500 müşteri üretilir ve `to_xy` çağrılır.",
+    "en": "500 customers are made for the test set and `to_xy` is called."
+   },
+   "why": {
+    "tr": "`seed=99` ile üretilen bu müşteriler hep aynı: her ölçüm aynı teste girer, sonuçlar karşılaştırılabilir.",
+    "en": "These customers made with `seed=99` are always the same: every measurement takes the same test, so results can be compared."
+   }
+  },
+  {
+   "line": 6,
+   "what": {
+    "tr": "`X` her müşteri için bir satır olan sayı tablosu olur: dört sayısal sütun ve paket (`pro` ise 1, değilse 0).",
+    "en": "`X` becomes a table with one row per customer: four numeric columns and the plan (1 for `pro`, 0 otherwise)."
+   }
+  },
+  {
+   "line": 7,
+   "what": {
+    "tr": "`y` her müşterinin gerçekten ayrılıp ayrılmadığını (1 ya da 0) tutar.",
+    "en": "`y` holds whether each customer really cancelled (1 or 0)."
+   }
+  },
+  {
+   "line": 8,
+   "what": {
+    "tr": "`return X, y` iki listeyi çağırana göndermeye hazırlar.",
+    "en": "`return X, y` gets both lists ready to send back to the caller."
+   }
+  },
+  {
+   "line": 8,
+   "kind": "return",
+   "what": {
+    "tr": "`to_xy` döndü; ana programda iki liste `X_test` ve `y_test` adını alır.",
+    "en": "`to_xy` returned; in the main program the two lists get the names `X_test` and `y_test`."
+   }
+  },
+  {
+   "line": 14,
+   "what": {
+    "tr": "`evaluate` tanımlanır; yine yalnızca hazır olur.",
+    "en": "`evaluate` is defined; again it is only made ready."
+   },
+   "why": {
+    "tr": "Fonksiyon bir parti müşteri alır, onunla bir model eğitir ve modeli hep aynı test kümesinde ölçer.",
+    "en": "The function takes a batch of customers, trains a model on it and always measures the model on the same test set."
+   }
+  },
+  {
+   "line": 20,
+   "what": {
+    "tr": "2000 temiz müşteri üretilir ve `evaluate`'e verilir; içine girilir.",
+    "en": "2000 clean customers are made and given to `evaluate`; we step inside."
+   },
+   "why": {
+    "tr": "Burada veri bilerek bozulmadı. Bu ölçüm, sonraki bozuk partilerin kıyaslanacağı referanstır.",
+    "en": "The data is not damaged on purpose here. This measurement is the reference that later damaged batches are compared with."
+   }
+  },
+  {
+   "line": 15,
+   "what": {
+    "tr": "50 ağaçlı bir orman kurulur; `random_state=0` her seferinde aynı ormanı verir.",
+    "en": "A forest of 50 trees is created; `random_state=0` gives the same forest every time."
+   }
+  },
+  {
+   "line": 16,
+   "what": {
+    "tr": "`model.fit` eğitim için önce `to_xy(rows)` çağırır; içine girilir.",
+    "en": "`model.fit` first calls `to_xy(rows)` to get the training data; we step inside."
+   },
+   "why": {
+    "tr": "`*` iki sonucu (`X`, `y`) ayrı ayrı `fit`'e verir.",
+    "en": "The `*` hands the two results (`X`, `y`) to `fit` as separate arguments."
+   }
+  },
+  {
+   "line": 6,
+   "what": {
+    "tr": "Bu kez 2000 eğitim müşterisinin `X` tablosu kurulur.",
+    "en": "This time the `X` table of the 2000 training customers is built."
+   }
+  },
+  {
+   "line": 7,
+   "what": {
+    "tr": "Eğitim müşterilerinin `y` listesi kurulur.",
+    "en": "The `y` list of the training customers is built."
+   }
+  },
+  {
+   "line": 8,
+   "what": {
+    "tr": "`return X, y` iki listeyi geri verir.",
+    "en": "`return X, y` hands the two lists back."
+   }
+  },
+  {
+   "line": 8,
+   "kind": "return",
+   "what": {
+    "tr": "`to_xy` döndü; `fit` ormanı bu listelerle eğitir.",
+    "en": "`to_xy` returned; `fit` trains the forest with these lists."
+   }
+  },
+  {
+   "line": 17,
+   "what": {
+    "tr": "Eğitilmiş orman 500 test müşterisinde ölçülür ve doğruluk 0,79 çıkar.",
+    "en": "The trained forest is measured on the 500 test customers and the accuracy is 0.79."
+   },
+   "why": {
+    "tr": "Doğruluk, doğru tahmin edilen müşteri payıdır. Gerçek veride 1,0 beklenmez; temiz veriyle bile yaklaşık 0,79'da kalır.",
+    "en": "Accuracy is the share of customers predicted correctly. Do not expect 1.0 on real data; even with clean data it stays near 0.79."
+   }
+  },
+  {
+   "line": 17,
+   "kind": "return",
+   "what": {
+    "tr": "`evaluate` 0,79 döndürür ve `print` bunu yazar.",
+    "en": "`evaluate` returns 0.79 and `print` shows it."
+   },
+   "why": {
+    "tr": "Sıradaki bozuk partiler (kuruş cinsinden ücret gibi) bu sayının altında kalacak.",
+    "en": "The damaged batches that follow (such as fees in cents) will land below this number."
+   },
+   "ask": {
+    "type": "out",
+    "choices": [
+     "clean batch: 1.0",
+     "clean batch: 0.79",
+     "clean batch: 0.5"
+    ],
+    "q": {
+     "tr": "Veri temiz ve model eğitildi. Ekrana ne yazar?",
+     "en": "The data is clean and the model is trained. What does the screen show?"
+    },
+    "explain": {
+     "tr": "Temiz veri bile her müşteriyi doğru bildirmez: müşterinin ayrılması kısmen rastgeledir. Doğruluk 0,79 çıkar; 0,5 ise yazı tura kadar şanslı olmak demek olurdu.",
+     "en": "Even clean data does not get every customer right: whether a customer leaves is partly random. Accuracy is 0.79; 0.5 would be no better than a coin toss."
+    }
+   }
+  }
+ ],
+ "steps": [
+  {
+   "line": 1,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_customers": {
+       "r": "make_customers",
+       "t": "function"
+      },
+      "RandomForestClassifier": {
+       "r": "RandomForestClassifier",
+       "t": "class"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 2,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_customers": {
+       "r": "make_customers",
+       "t": "function"
+      },
+      "RandomForestClassifier": {
+       "r": "RandomForestClassifier",
+       "t": "class"
+      },
+      "NUMERIC": {
+       "r": "['tenure', 'monthly_fee', 'support_calls', 'usage_hours']",
+       "t": "list",
+       "items": [
+        "'tenure'",
+        "'monthly_fee'",
+        "'support_calls'",
+        "'usage_hours'"
+       ],
+       "ref": 1
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 5,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_customers": {
+       "r": "make_customers",
+       "t": "function"
+      },
+      "RandomForestClassifier": {
+       "r": "RandomForestClassifier",
+       "t": "class"
+      },
+      "NUMERIC": {
+       "r": "['tenure', 'monthly_fee', 'support_calls', 'usage_hours']",
+       "t": "list",
+       "items": [
+        "'tenure'",
+        "'monthly_fee'",
+        "'support_calls'",
+        "'usage_hours'"
+       ],
+       "ref": 1
+      },
+      "to_xy": {
+       "r": "to_xy",
+       "t": "function"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 11,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_customers": {
+       "r": "make_customers",
+       "t": "function"
+      },
+      "RandomForestClassifier": {
+       "r": "RandomForestClassifier",
+       "t": "class"
+      },
+      "NUMERIC": {
+       "r": "['tenure', 'monthly_fee', 'support_calls', 'usage_hours']",
+       "t": "list",
+       "items": [
+        "'tenure'",
+        "'monthly_fee'",
+        "'support_calls'",
+        "'usage_hours'"
+       ],
+       "ref": 1
+      },
+      "to_xy": {
+       "r": "to_xy",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "to_xy",
+     "vars": {
+      "rows": {
+       "r": "[{'id': 'C00-00001', 'tenure': 25, 'monthly_fee': 23.0, 'su…",
+       "t": "list",
+       "items": [
+        "{'id': 'C00-00001', 'tenure': 25, 'monthly_fee': 23.0, 'sup…",
+        "{'id': 'C00-00002', 'tenure': 29, 'monthly_fee': 46.69, 'su…",
+        "{'id': 'C00-00003', 'tenure': 61, 'monthly_fee': 50.69, 'su…",
+        "{'id': 'C00-00004', 'tenure': 9, 'monthly_fee': 43.15, 'sup…",
+        "{'id': 'C00-00005', 'tenure': 38, 'monthly_fee': 20.62, 'su…",
+        "{'id': 'C00-00006', 'tenure': 63, 'monthly_fee': 26.39, 'su…",
+        "{'id': 'C00-00007', 'tenure': 14, 'monthly_fee': 21.96, 'su…",
+        "{'id': 'C00-00008', 'tenure': 67, 'monthly_fee': 22.9, 'sup…",
+        "{'id': 'C00-00009', 'tenure': 65, 'monthly_fee': 12.97, 'su…",
+        "{'id': 'C00-00010', 'tenure': 70, 'monthly_fee': 14.57, 'su…",
+        "{'id': 'C00-00011', 'tenure': 11, 'monthly_fee': 23.82, 'su…",
+        "{'id': 'C00-00012', 'tenure': 36, 'monthly_fee': 22.98, 'su…",
+        "…"
+       ],
+       "ref": 2
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 6,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_customers": {
+       "r": "make_customers",
+       "t": "function"
+      },
+      "RandomForestClassifier": {
+       "r": "RandomForestClassifier",
+       "t": "class"
+      },
+      "NUMERIC": {
+       "r": "['tenure', 'monthly_fee', 'support_calls', 'usage_hours']",
+       "t": "list",
+       "items": [
+        "'tenure'",
+        "'monthly_fee'",
+        "'support_calls'",
+        "'usage_hours'"
+       ],
+       "ref": 1
+      },
+      "to_xy": {
+       "r": "to_xy",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "to_xy",
+     "vars": {
+      "rows": {
+       "r": "[{'id': 'C00-00001', 'tenure': 25, 'monthly_fee': 23.0, 'su…",
+       "t": "list",
+       "items": [
+        "{'id': 'C00-00001', 'tenure': 25, 'monthly_fee': 23.0, 'sup…",
+        "{'id': 'C00-00002', 'tenure': 29, 'monthly_fee': 46.69, 'su…",
+        "{'id': 'C00-00003', 'tenure': 61, 'monthly_fee': 50.69, 'su…",
+        "{'id': 'C00-00004', 'tenure': 9, 'monthly_fee': 43.15, 'sup…",
+        "{'id': 'C00-00005', 'tenure': 38, 'monthly_fee': 20.62, 'su…",
+        "{'id': 'C00-00006', 'tenure': 63, 'monthly_fee': 26.39, 'su…",
+        "{'id': 'C00-00007', 'tenure': 14, 'monthly_fee': 21.96, 'su…",
+        "{'id': 'C00-00008', 'tenure': 67, 'monthly_fee': 22.9, 'sup…",
+        "{'id': 'C00-00009', 'tenure': 65, 'monthly_fee': 12.97, 'su…",
+        "{'id': 'C00-00010', 'tenure': 70, 'monthly_fee': 14.57, 'su…",
+        "{'id': 'C00-00011', 'tenure': 11, 'monthly_fee': 23.82, 'su…",
+        "{'id': 'C00-00012', 'tenure': 36, 'monthly_fee': 22.98, 'su…",
+        "…"
+       ],
+       "ref": 2
+      },
+      "X": {
+       "r": "[[25, 23.0, 0, 33.0, 0], [29, 46.69, 0, 38.8, 1], [61, 50.6…",
+       "t": "list",
+       "items": [
+        "[25, 23.0, 0, 33.0, 0]",
+        "[29, 46.69, 0, 38.8, 1]",
+        "[61, 50.69, 0, 32.8, 1]",
+        "[9, 43.15, 0, 44.1, 1]",
+        "[38, 20.62, 1, 23.7, 0]",
+        "[63, 26.39, 0, 16.0, 0]",
+        "[14, 21.96, 0, 39.3, 0]",
+        "[67, 22.9, 0, 25.1, 0]",
+        "[65, 12.97, 1, 29.7, 0]",
+        "[70, 14.57, 2, 36.7, 0]",
+        "[11, 23.82, 0, 25.0, 0]",
+        "[36, 22.98, 0, 28.0, 0]",
+        "…"
+       ],
+       "ref": 3
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 7,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_customers": {
+       "r": "make_customers",
+       "t": "function"
+      },
+      "RandomForestClassifier": {
+       "r": "RandomForestClassifier",
+       "t": "class"
+      },
+      "NUMERIC": {
+       "r": "['tenure', 'monthly_fee', 'support_calls', 'usage_hours']",
+       "t": "list",
+       "items": [
+        "'tenure'",
+        "'monthly_fee'",
+        "'support_calls'",
+        "'usage_hours'"
+       ],
+       "ref": 1
+      },
+      "to_xy": {
+       "r": "to_xy",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "to_xy",
+     "vars": {
+      "rows": {
+       "r": "[{'id': 'C00-00001', 'tenure': 25, 'monthly_fee': 23.0, 'su…",
+       "t": "list",
+       "items": [
+        "{'id': 'C00-00001', 'tenure': 25, 'monthly_fee': 23.0, 'sup…",
+        "{'id': 'C00-00002', 'tenure': 29, 'monthly_fee': 46.69, 'su…",
+        "{'id': 'C00-00003', 'tenure': 61, 'monthly_fee': 50.69, 'su…",
+        "{'id': 'C00-00004', 'tenure': 9, 'monthly_fee': 43.15, 'sup…",
+        "{'id': 'C00-00005', 'tenure': 38, 'monthly_fee': 20.62, 'su…",
+        "{'id': 'C00-00006', 'tenure': 63, 'monthly_fee': 26.39, 'su…",
+        "{'id': 'C00-00007', 'tenure': 14, 'monthly_fee': 21.96, 'su…",
+        "{'id': 'C00-00008', 'tenure': 67, 'monthly_fee': 22.9, 'sup…",
+        "{'id': 'C00-00009', 'tenure': 65, 'monthly_fee': 12.97, 'su…",
+        "{'id': 'C00-00010', 'tenure': 70, 'monthly_fee': 14.57, 'su…",
+        "{'id': 'C00-00011', 'tenure': 11, 'monthly_fee': 23.82, 'su…",
+        "{'id': 'C00-00012', 'tenure': 36, 'monthly_fee': 22.98, 'su…",
+        "…"
+       ],
+       "ref": 2
+      },
+      "X": {
+       "r": "[[25, 23.0, 0, 33.0, 0], [29, 46.69, 0, 38.8, 1], [61, 50.6…",
+       "t": "list",
+       "items": [
+        "[25, 23.0, 0, 33.0, 0]",
+        "[29, 46.69, 0, 38.8, 1]",
+        "[61, 50.69, 0, 32.8, 1]",
+        "[9, 43.15, 0, 44.1, 1]",
+        "[38, 20.62, 1, 23.7, 0]",
+        "[63, 26.39, 0, 16.0, 0]",
+        "[14, 21.96, 0, 39.3, 0]",
+        "[67, 22.9, 0, 25.1, 0]",
+        "[65, 12.97, 1, 29.7, 0]",
+        "[70, 14.57, 2, 36.7, 0]",
+        "[11, 23.82, 0, 25.0, 0]",
+        "[36, 22.98, 0, 28.0, 0]",
+        "…"
+       ],
+       "ref": 3
+      },
+      "y": {
+       "r": "[0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 0, 0, 0, 0…",
+       "t": "list",
+       "items": [
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "…"
+       ],
+       "ref": 4
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 8,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_customers": {
+       "r": "make_customers",
+       "t": "function"
+      },
+      "RandomForestClassifier": {
+       "r": "RandomForestClassifier",
+       "t": "class"
+      },
+      "NUMERIC": {
+       "r": "['tenure', 'monthly_fee', 'support_calls', 'usage_hours']",
+       "t": "list",
+       "items": [
+        "'tenure'",
+        "'monthly_fee'",
+        "'support_calls'",
+        "'usage_hours'"
+       ],
+       "ref": 1
+      },
+      "to_xy": {
+       "r": "to_xy",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "to_xy",
+     "vars": {
+      "rows": {
+       "r": "[{'id': 'C00-00001', 'tenure': 25, 'monthly_fee': 23.0, 'su…",
+       "t": "list",
+       "items": [
+        "{'id': 'C00-00001', 'tenure': 25, 'monthly_fee': 23.0, 'sup…",
+        "{'id': 'C00-00002', 'tenure': 29, 'monthly_fee': 46.69, 'su…",
+        "{'id': 'C00-00003', 'tenure': 61, 'monthly_fee': 50.69, 'su…",
+        "{'id': 'C00-00004', 'tenure': 9, 'monthly_fee': 43.15, 'sup…",
+        "{'id': 'C00-00005', 'tenure': 38, 'monthly_fee': 20.62, 'su…",
+        "{'id': 'C00-00006', 'tenure': 63, 'monthly_fee': 26.39, 'su…",
+        "{'id': 'C00-00007', 'tenure': 14, 'monthly_fee': 21.96, 'su…",
+        "{'id': 'C00-00008', 'tenure': 67, 'monthly_fee': 22.9, 'sup…",
+        "{'id': 'C00-00009', 'tenure': 65, 'monthly_fee': 12.97, 'su…",
+        "{'id': 'C00-00010', 'tenure': 70, 'monthly_fee': 14.57, 'su…",
+        "{'id': 'C00-00011', 'tenure': 11, 'monthly_fee': 23.82, 'su…",
+        "{'id': 'C00-00012', 'tenure': 36, 'monthly_fee': 22.98, 'su…",
+        "…"
+       ],
+       "ref": 2
+      },
+      "X": {
+       "r": "[[25, 23.0, 0, 33.0, 0], [29, 46.69, 0, 38.8, 1], [61, 50.6…",
+       "t": "list",
+       "items": [
+        "[25, 23.0, 0, 33.0, 0]",
+        "[29, 46.69, 0, 38.8, 1]",
+        "[61, 50.69, 0, 32.8, 1]",
+        "[9, 43.15, 0, 44.1, 1]",
+        "[38, 20.62, 1, 23.7, 0]",
+        "[63, 26.39, 0, 16.0, 0]",
+        "[14, 21.96, 0, 39.3, 0]",
+        "[67, 22.9, 0, 25.1, 0]",
+        "[65, 12.97, 1, 29.7, 0]",
+        "[70, 14.57, 2, 36.7, 0]",
+        "[11, 23.82, 0, 25.0, 0]",
+        "[36, 22.98, 0, 28.0, 0]",
+        "…"
+       ],
+       "ref": 3
+      },
+      "y": {
+       "r": "[0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 0, 0, 0, 0…",
+       "t": "list",
+       "items": [
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "…"
+       ],
+       "ref": 4
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 8,
+   "kind": "return",
+   "value": "([[25, 23.0, 0, 33.0, 0], [29, 46.69, 0, 38.8, 1], [61, 50.…",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_customers": {
+       "r": "make_customers",
+       "t": "function"
+      },
+      "RandomForestClassifier": {
+       "r": "RandomForestClassifier",
+       "t": "class"
+      },
+      "NUMERIC": {
+       "r": "['tenure', 'monthly_fee', 'support_calls', 'usage_hours']",
+       "t": "list",
+       "items": [
+        "'tenure'",
+        "'monthly_fee'",
+        "'support_calls'",
+        "'usage_hours'"
+       ],
+       "ref": 1
+      },
+      "to_xy": {
+       "r": "to_xy",
+       "t": "function"
+      },
+      "X_test": {
+       "r": "[[25, 23.0, 0, 33.0, 0], [29, 46.69, 0, 38.8, 1], [61, 50.6…",
+       "t": "list",
+       "items": [
+        "[25, 23.0, 0, 33.0, 0]",
+        "[29, 46.69, 0, 38.8, 1]",
+        "[61, 50.69, 0, 32.8, 1]",
+        "[9, 43.15, 0, 44.1, 1]",
+        "[38, 20.62, 1, 23.7, 0]",
+        "[63, 26.39, 0, 16.0, 0]",
+        "[14, 21.96, 0, 39.3, 0]",
+        "[67, 22.9, 0, 25.1, 0]",
+        "[65, 12.97, 1, 29.7, 0]",
+        "[70, 14.57, 2, 36.7, 0]",
+        "[11, 23.82, 0, 25.0, 0]",
+        "[36, 22.98, 0, 28.0, 0]",
+        "…"
+       ],
+       "ref": 3
+      },
+      "y_test": {
+       "r": "[0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 0, 0, 0, 0…",
+       "t": "list",
+       "items": [
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "…"
+       ],
+       "ref": 4
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 14,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_customers": {
+       "r": "make_customers",
+       "t": "function"
+      },
+      "RandomForestClassifier": {
+       "r": "RandomForestClassifier",
+       "t": "class"
+      },
+      "NUMERIC": {
+       "r": "['tenure', 'monthly_fee', 'support_calls', 'usage_hours']",
+       "t": "list",
+       "items": [
+        "'tenure'",
+        "'monthly_fee'",
+        "'support_calls'",
+        "'usage_hours'"
+       ],
+       "ref": 1
+      },
+      "to_xy": {
+       "r": "to_xy",
+       "t": "function"
+      },
+      "X_test": {
+       "r": "[[25, 23.0, 0, 33.0, 0], [29, 46.69, 0, 38.8, 1], [61, 50.6…",
+       "t": "list",
+       "items": [
+        "[25, 23.0, 0, 33.0, 0]",
+        "[29, 46.69, 0, 38.8, 1]",
+        "[61, 50.69, 0, 32.8, 1]",
+        "[9, 43.15, 0, 44.1, 1]",
+        "[38, 20.62, 1, 23.7, 0]",
+        "[63, 26.39, 0, 16.0, 0]",
+        "[14, 21.96, 0, 39.3, 0]",
+        "[67, 22.9, 0, 25.1, 0]",
+        "[65, 12.97, 1, 29.7, 0]",
+        "[70, 14.57, 2, 36.7, 0]",
+        "[11, 23.82, 0, 25.0, 0]",
+        "[36, 22.98, 0, 28.0, 0]",
+        "…"
+       ],
+       "ref": 3
+      },
+      "y_test": {
+       "r": "[0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 0, 0, 0, 0…",
+       "t": "list",
+       "items": [
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "…"
+       ],
+       "ref": 4
+      },
+      "evaluate": {
+       "r": "evaluate",
+       "t": "function"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 20,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_customers": {
+       "r": "make_customers",
+       "t": "function"
+      },
+      "RandomForestClassifier": {
+       "r": "RandomForestClassifier",
+       "t": "class"
+      },
+      "NUMERIC": {
+       "r": "['tenure', 'monthly_fee', 'support_calls', 'usage_hours']",
+       "t": "list",
+       "items": [
+        "'tenure'",
+        "'monthly_fee'",
+        "'support_calls'",
+        "'usage_hours'"
+       ],
+       "ref": 1
+      },
+      "to_xy": {
+       "r": "to_xy",
+       "t": "function"
+      },
+      "X_test": {
+       "r": "[[25, 23.0, 0, 33.0, 0], [29, 46.69, 0, 38.8, 1], [61, 50.6…",
+       "t": "list",
+       "items": [
+        "[25, 23.0, 0, 33.0, 0]",
+        "[29, 46.69, 0, 38.8, 1]",
+        "[61, 50.69, 0, 32.8, 1]",
+        "[9, 43.15, 0, 44.1, 1]",
+        "[38, 20.62, 1, 23.7, 0]",
+        "[63, 26.39, 0, 16.0, 0]",
+        "[14, 21.96, 0, 39.3, 0]",
+        "[67, 22.9, 0, 25.1, 0]",
+        "[65, 12.97, 1, 29.7, 0]",
+        "[70, 14.57, 2, 36.7, 0]",
+        "[11, 23.82, 0, 25.0, 0]",
+        "[36, 22.98, 0, 28.0, 0]",
+        "…"
+       ],
+       "ref": 3
+      },
+      "y_test": {
+       "r": "[0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 0, 0, 0, 0…",
+       "t": "list",
+       "items": [
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "…"
+       ],
+       "ref": 4
+      },
+      "evaluate": {
+       "r": "evaluate",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "evaluate",
+     "vars": {
+      "rows": {
+       "r": "[{'id': 'C00-00001', 'tenure': 67, 'monthly_fee': 15.78, 's…",
+       "t": "list",
+       "items": [
+        "{'id': 'C00-00001', 'tenure': 67, 'monthly_fee': 15.78, 'su…",
+        "{'id': 'C00-00002', 'tenure': 71, 'monthly_fee': 40.15, 'su…",
+        "{'id': 'C00-00003', 'tenure': 25, 'monthly_fee': 22.21, 'su…",
+        "{'id': 'C00-00004', 'tenure': 42, 'monthly_fee': 11.81, 'su…",
+        "{'id': 'C00-00005', 'tenure': 6, 'monthly_fee': 43.98, 'sup…",
+        "{'id': 'C00-00006', 'tenure': 66, 'monthly_fee': 20.87, 'su…",
+        "{'id': 'C00-00007', 'tenure': 24, 'monthly_fee': 14.06, 'su…",
+        "{'id': 'C00-00008', 'tenure': 57, 'monthly_fee': 14.28, 'su…",
+        "{'id': 'C00-00009', 'tenure': 37, 'monthly_fee': 15.35, 'su…",
+        "{'id': 'C00-00010', 'tenure': 23, 'monthly_fee': 41.6, 'sup…",
+        "{'id': 'C00-00011', 'tenure': 72, 'monthly_fee': 40.76, 'su…",
+        "{'id': 'C00-00012', 'tenure': 23, 'monthly_fee': 17.77, 'su…",
+        "…"
+       ],
+       "ref": 5
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 15,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_customers": {
+       "r": "make_customers",
+       "t": "function"
+      },
+      "RandomForestClassifier": {
+       "r": "RandomForestClassifier",
+       "t": "class"
+      },
+      "NUMERIC": {
+       "r": "['tenure', 'monthly_fee', 'support_calls', 'usage_hours']",
+       "t": "list",
+       "items": [
+        "'tenure'",
+        "'monthly_fee'",
+        "'support_calls'",
+        "'usage_hours'"
+       ],
+       "ref": 1
+      },
+      "to_xy": {
+       "r": "to_xy",
+       "t": "function"
+      },
+      "X_test": {
+       "r": "[[25, 23.0, 0, 33.0, 0], [29, 46.69, 0, 38.8, 1], [61, 50.6…",
+       "t": "list",
+       "items": [
+        "[25, 23.0, 0, 33.0, 0]",
+        "[29, 46.69, 0, 38.8, 1]",
+        "[61, 50.69, 0, 32.8, 1]",
+        "[9, 43.15, 0, 44.1, 1]",
+        "[38, 20.62, 1, 23.7, 0]",
+        "[63, 26.39, 0, 16.0, 0]",
+        "[14, 21.96, 0, 39.3, 0]",
+        "[67, 22.9, 0, 25.1, 0]",
+        "[65, 12.97, 1, 29.7, 0]",
+        "[70, 14.57, 2, 36.7, 0]",
+        "[11, 23.82, 0, 25.0, 0]",
+        "[36, 22.98, 0, 28.0, 0]",
+        "…"
+       ],
+       "ref": 3
+      },
+      "y_test": {
+       "r": "[0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 0, 0, 0, 0…",
+       "t": "list",
+       "items": [
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "…"
+       ],
+       "ref": 4
+      },
+      "evaluate": {
+       "r": "evaluate",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "evaluate",
+     "vars": {
+      "rows": {
+       "r": "[{'id': 'C00-00001', 'tenure': 67, 'monthly_fee': 15.78, 's…",
+       "t": "list",
+       "items": [
+        "{'id': 'C00-00001', 'tenure': 67, 'monthly_fee': 15.78, 'su…",
+        "{'id': 'C00-00002', 'tenure': 71, 'monthly_fee': 40.15, 'su…",
+        "{'id': 'C00-00003', 'tenure': 25, 'monthly_fee': 22.21, 'su…",
+        "{'id': 'C00-00004', 'tenure': 42, 'monthly_fee': 11.81, 'su…",
+        "{'id': 'C00-00005', 'tenure': 6, 'monthly_fee': 43.98, 'sup…",
+        "{'id': 'C00-00006', 'tenure': 66, 'monthly_fee': 20.87, 'su…",
+        "{'id': 'C00-00007', 'tenure': 24, 'monthly_fee': 14.06, 'su…",
+        "{'id': 'C00-00008', 'tenure': 57, 'monthly_fee': 14.28, 'su…",
+        "{'id': 'C00-00009', 'tenure': 37, 'monthly_fee': 15.35, 'su…",
+        "{'id': 'C00-00010', 'tenure': 23, 'monthly_fee': 41.6, 'sup…",
+        "{'id': 'C00-00011', 'tenure': 72, 'monthly_fee': 40.76, 'su…",
+        "{'id': 'C00-00012', 'tenure': 23, 'monthly_fee': 17.77, 'su…",
+        "…"
+       ],
+       "ref": 5
+      },
+      "model": {
+       "r": "RandomForestClassifier(n_estimators=50, random_state=0)",
+       "t": "RandomForestClassifier"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 16,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_customers": {
+       "r": "make_customers",
+       "t": "function"
+      },
+      "RandomForestClassifier": {
+       "r": "RandomForestClassifier",
+       "t": "class"
+      },
+      "NUMERIC": {
+       "r": "['tenure', 'monthly_fee', 'support_calls', 'usage_hours']",
+       "t": "list",
+       "items": [
+        "'tenure'",
+        "'monthly_fee'",
+        "'support_calls'",
+        "'usage_hours'"
+       ],
+       "ref": 1
+      },
+      "to_xy": {
+       "r": "to_xy",
+       "t": "function"
+      },
+      "X_test": {
+       "r": "[[25, 23.0, 0, 33.0, 0], [29, 46.69, 0, 38.8, 1], [61, 50.6…",
+       "t": "list",
+       "items": [
+        "[25, 23.0, 0, 33.0, 0]",
+        "[29, 46.69, 0, 38.8, 1]",
+        "[61, 50.69, 0, 32.8, 1]",
+        "[9, 43.15, 0, 44.1, 1]",
+        "[38, 20.62, 1, 23.7, 0]",
+        "[63, 26.39, 0, 16.0, 0]",
+        "[14, 21.96, 0, 39.3, 0]",
+        "[67, 22.9, 0, 25.1, 0]",
+        "[65, 12.97, 1, 29.7, 0]",
+        "[70, 14.57, 2, 36.7, 0]",
+        "[11, 23.82, 0, 25.0, 0]",
+        "[36, 22.98, 0, 28.0, 0]",
+        "…"
+       ],
+       "ref": 3
+      },
+      "y_test": {
+       "r": "[0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 0, 0, 0, 0…",
+       "t": "list",
+       "items": [
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "…"
+       ],
+       "ref": 4
+      },
+      "evaluate": {
+       "r": "evaluate",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "evaluate",
+     "vars": {
+      "rows": {
+       "r": "[{'id': 'C00-00001', 'tenure': 67, 'monthly_fee': 15.78, 's…",
+       "t": "list",
+       "items": [
+        "{'id': 'C00-00001', 'tenure': 67, 'monthly_fee': 15.78, 'su…",
+        "{'id': 'C00-00002', 'tenure': 71, 'monthly_fee': 40.15, 'su…",
+        "{'id': 'C00-00003', 'tenure': 25, 'monthly_fee': 22.21, 'su…",
+        "{'id': 'C00-00004', 'tenure': 42, 'monthly_fee': 11.81, 'su…",
+        "{'id': 'C00-00005', 'tenure': 6, 'monthly_fee': 43.98, 'sup…",
+        "{'id': 'C00-00006', 'tenure': 66, 'monthly_fee': 20.87, 'su…",
+        "{'id': 'C00-00007', 'tenure': 24, 'monthly_fee': 14.06, 'su…",
+        "{'id': 'C00-00008', 'tenure': 57, 'monthly_fee': 14.28, 'su…",
+        "{'id': 'C00-00009', 'tenure': 37, 'monthly_fee': 15.35, 'su…",
+        "{'id': 'C00-00010', 'tenure': 23, 'monthly_fee': 41.6, 'sup…",
+        "{'id': 'C00-00011', 'tenure': 72, 'monthly_fee': 40.76, 'su…",
+        "{'id': 'C00-00012', 'tenure': 23, 'monthly_fee': 17.77, 'su…",
+        "…"
+       ],
+       "ref": 5
+      },
+      "model": {
+       "r": "RandomForestClassifier(n_estimators=50, random_state=0)",
+       "t": "RandomForestClassifier"
+      }
+     }
+    },
+    {
+     "func": "to_xy",
+     "vars": {
+      "rows": {
+       "r": "[{'id': 'C00-00001', 'tenure': 67, 'monthly_fee': 15.78, 's…",
+       "t": "list",
+       "items": [
+        "{'id': 'C00-00001', 'tenure': 67, 'monthly_fee': 15.78, 'su…",
+        "{'id': 'C00-00002', 'tenure': 71, 'monthly_fee': 40.15, 'su…",
+        "{'id': 'C00-00003', 'tenure': 25, 'monthly_fee': 22.21, 'su…",
+        "{'id': 'C00-00004', 'tenure': 42, 'monthly_fee': 11.81, 'su…",
+        "{'id': 'C00-00005', 'tenure': 6, 'monthly_fee': 43.98, 'sup…",
+        "{'id': 'C00-00006', 'tenure': 66, 'monthly_fee': 20.87, 'su…",
+        "{'id': 'C00-00007', 'tenure': 24, 'monthly_fee': 14.06, 'su…",
+        "{'id': 'C00-00008', 'tenure': 57, 'monthly_fee': 14.28, 'su…",
+        "{'id': 'C00-00009', 'tenure': 37, 'monthly_fee': 15.35, 'su…",
+        "{'id': 'C00-00010', 'tenure': 23, 'monthly_fee': 41.6, 'sup…",
+        "{'id': 'C00-00011', 'tenure': 72, 'monthly_fee': 40.76, 'su…",
+        "{'id': 'C00-00012', 'tenure': 23, 'monthly_fee': 17.77, 'su…",
+        "…"
+       ],
+       "ref": 5
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 6,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_customers": {
+       "r": "make_customers",
+       "t": "function"
+      },
+      "RandomForestClassifier": {
+       "r": "RandomForestClassifier",
+       "t": "class"
+      },
+      "NUMERIC": {
+       "r": "['tenure', 'monthly_fee', 'support_calls', 'usage_hours']",
+       "t": "list",
+       "items": [
+        "'tenure'",
+        "'monthly_fee'",
+        "'support_calls'",
+        "'usage_hours'"
+       ],
+       "ref": 1
+      },
+      "to_xy": {
+       "r": "to_xy",
+       "t": "function"
+      },
+      "X_test": {
+       "r": "[[25, 23.0, 0, 33.0, 0], [29, 46.69, 0, 38.8, 1], [61, 50.6…",
+       "t": "list",
+       "items": [
+        "[25, 23.0, 0, 33.0, 0]",
+        "[29, 46.69, 0, 38.8, 1]",
+        "[61, 50.69, 0, 32.8, 1]",
+        "[9, 43.15, 0, 44.1, 1]",
+        "[38, 20.62, 1, 23.7, 0]",
+        "[63, 26.39, 0, 16.0, 0]",
+        "[14, 21.96, 0, 39.3, 0]",
+        "[67, 22.9, 0, 25.1, 0]",
+        "[65, 12.97, 1, 29.7, 0]",
+        "[70, 14.57, 2, 36.7, 0]",
+        "[11, 23.82, 0, 25.0, 0]",
+        "[36, 22.98, 0, 28.0, 0]",
+        "…"
+       ],
+       "ref": 3
+      },
+      "y_test": {
+       "r": "[0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 0, 0, 0, 0…",
+       "t": "list",
+       "items": [
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "…"
+       ],
+       "ref": 4
+      },
+      "evaluate": {
+       "r": "evaluate",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "evaluate",
+     "vars": {
+      "rows": {
+       "r": "[{'id': 'C00-00001', 'tenure': 67, 'monthly_fee': 15.78, 's…",
+       "t": "list",
+       "items": [
+        "{'id': 'C00-00001', 'tenure': 67, 'monthly_fee': 15.78, 'su…",
+        "{'id': 'C00-00002', 'tenure': 71, 'monthly_fee': 40.15, 'su…",
+        "{'id': 'C00-00003', 'tenure': 25, 'monthly_fee': 22.21, 'su…",
+        "{'id': 'C00-00004', 'tenure': 42, 'monthly_fee': 11.81, 'su…",
+        "{'id': 'C00-00005', 'tenure': 6, 'monthly_fee': 43.98, 'sup…",
+        "{'id': 'C00-00006', 'tenure': 66, 'monthly_fee': 20.87, 'su…",
+        "{'id': 'C00-00007', 'tenure': 24, 'monthly_fee': 14.06, 'su…",
+        "{'id': 'C00-00008', 'tenure': 57, 'monthly_fee': 14.28, 'su…",
+        "{'id': 'C00-00009', 'tenure': 37, 'monthly_fee': 15.35, 'su…",
+        "{'id': 'C00-00010', 'tenure': 23, 'monthly_fee': 41.6, 'sup…",
+        "{'id': 'C00-00011', 'tenure': 72, 'monthly_fee': 40.76, 'su…",
+        "{'id': 'C00-00012', 'tenure': 23, 'monthly_fee': 17.77, 'su…",
+        "…"
+       ],
+       "ref": 5
+      },
+      "model": {
+       "r": "RandomForestClassifier(n_estimators=50, random_state=0)",
+       "t": "RandomForestClassifier"
+      }
+     }
+    },
+    {
+     "func": "to_xy",
+     "vars": {
+      "rows": {
+       "r": "[{'id': 'C00-00001', 'tenure': 67, 'monthly_fee': 15.78, 's…",
+       "t": "list",
+       "items": [
+        "{'id': 'C00-00001', 'tenure': 67, 'monthly_fee': 15.78, 'su…",
+        "{'id': 'C00-00002', 'tenure': 71, 'monthly_fee': 40.15, 'su…",
+        "{'id': 'C00-00003', 'tenure': 25, 'monthly_fee': 22.21, 'su…",
+        "{'id': 'C00-00004', 'tenure': 42, 'monthly_fee': 11.81, 'su…",
+        "{'id': 'C00-00005', 'tenure': 6, 'monthly_fee': 43.98, 'sup…",
+        "{'id': 'C00-00006', 'tenure': 66, 'monthly_fee': 20.87, 'su…",
+        "{'id': 'C00-00007', 'tenure': 24, 'monthly_fee': 14.06, 'su…",
+        "{'id': 'C00-00008', 'tenure': 57, 'monthly_fee': 14.28, 'su…",
+        "{'id': 'C00-00009', 'tenure': 37, 'monthly_fee': 15.35, 'su…",
+        "{'id': 'C00-00010', 'tenure': 23, 'monthly_fee': 41.6, 'sup…",
+        "{'id': 'C00-00011', 'tenure': 72, 'monthly_fee': 40.76, 'su…",
+        "{'id': 'C00-00012', 'tenure': 23, 'monthly_fee': 17.77, 'su…",
+        "…"
+       ],
+       "ref": 5
+      },
+      "X": {
+       "r": "[[67, 15.78, 1, 47.6, 0], [71, 40.15, 1, 30.1, 1], [25, 22.…",
+       "t": "list",
+       "items": [
+        "[67, 15.78, 1, 47.6, 0]",
+        "[71, 40.15, 1, 30.1, 1]",
+        "[25, 22.21, 3, 21.3, 0]",
+        "[42, 11.81, 0, 22.2, 0]",
+        "[6, 43.98, 0, 29.4, 1]",
+        "[66, 20.87, 0, 24.7, 0]",
+        "[24, 14.06, 0, 44.6, 0]",
+        "[57, 14.28, 0, 22.2, 0]",
+        "[37, 15.35, 1, 29.6, 0]",
+        "[23, 41.6, 0, 37.2, 1]",
+        "[72, 40.76, 0, 37.7, 1]",
+        "[23, 17.77, 0, 37.4, 0]",
+        "…"
+       ],
+       "ref": 6
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 7,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_customers": {
+       "r": "make_customers",
+       "t": "function"
+      },
+      "RandomForestClassifier": {
+       "r": "RandomForestClassifier",
+       "t": "class"
+      },
+      "NUMERIC": {
+       "r": "['tenure', 'monthly_fee', 'support_calls', 'usage_hours']",
+       "t": "list",
+       "items": [
+        "'tenure'",
+        "'monthly_fee'",
+        "'support_calls'",
+        "'usage_hours'"
+       ],
+       "ref": 1
+      },
+      "to_xy": {
+       "r": "to_xy",
+       "t": "function"
+      },
+      "X_test": {
+       "r": "[[25, 23.0, 0, 33.0, 0], [29, 46.69, 0, 38.8, 1], [61, 50.6…",
+       "t": "list",
+       "items": [
+        "[25, 23.0, 0, 33.0, 0]",
+        "[29, 46.69, 0, 38.8, 1]",
+        "[61, 50.69, 0, 32.8, 1]",
+        "[9, 43.15, 0, 44.1, 1]",
+        "[38, 20.62, 1, 23.7, 0]",
+        "[63, 26.39, 0, 16.0, 0]",
+        "[14, 21.96, 0, 39.3, 0]",
+        "[67, 22.9, 0, 25.1, 0]",
+        "[65, 12.97, 1, 29.7, 0]",
+        "[70, 14.57, 2, 36.7, 0]",
+        "[11, 23.82, 0, 25.0, 0]",
+        "[36, 22.98, 0, 28.0, 0]",
+        "…"
+       ],
+       "ref": 3
+      },
+      "y_test": {
+       "r": "[0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 0, 0, 0, 0…",
+       "t": "list",
+       "items": [
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "…"
+       ],
+       "ref": 4
+      },
+      "evaluate": {
+       "r": "evaluate",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "evaluate",
+     "vars": {
+      "rows": {
+       "r": "[{'id': 'C00-00001', 'tenure': 67, 'monthly_fee': 15.78, 's…",
+       "t": "list",
+       "items": [
+        "{'id': 'C00-00001', 'tenure': 67, 'monthly_fee': 15.78, 'su…",
+        "{'id': 'C00-00002', 'tenure': 71, 'monthly_fee': 40.15, 'su…",
+        "{'id': 'C00-00003', 'tenure': 25, 'monthly_fee': 22.21, 'su…",
+        "{'id': 'C00-00004', 'tenure': 42, 'monthly_fee': 11.81, 'su…",
+        "{'id': 'C00-00005', 'tenure': 6, 'monthly_fee': 43.98, 'sup…",
+        "{'id': 'C00-00006', 'tenure': 66, 'monthly_fee': 20.87, 'su…",
+        "{'id': 'C00-00007', 'tenure': 24, 'monthly_fee': 14.06, 'su…",
+        "{'id': 'C00-00008', 'tenure': 57, 'monthly_fee': 14.28, 'su…",
+        "{'id': 'C00-00009', 'tenure': 37, 'monthly_fee': 15.35, 'su…",
+        "{'id': 'C00-00010', 'tenure': 23, 'monthly_fee': 41.6, 'sup…",
+        "{'id': 'C00-00011', 'tenure': 72, 'monthly_fee': 40.76, 'su…",
+        "{'id': 'C00-00012', 'tenure': 23, 'monthly_fee': 17.77, 'su…",
+        "…"
+       ],
+       "ref": 5
+      },
+      "model": {
+       "r": "RandomForestClassifier(n_estimators=50, random_state=0)",
+       "t": "RandomForestClassifier"
+      }
+     }
+    },
+    {
+     "func": "to_xy",
+     "vars": {
+      "rows": {
+       "r": "[{'id': 'C00-00001', 'tenure': 67, 'monthly_fee': 15.78, 's…",
+       "t": "list",
+       "items": [
+        "{'id': 'C00-00001', 'tenure': 67, 'monthly_fee': 15.78, 'su…",
+        "{'id': 'C00-00002', 'tenure': 71, 'monthly_fee': 40.15, 'su…",
+        "{'id': 'C00-00003', 'tenure': 25, 'monthly_fee': 22.21, 'su…",
+        "{'id': 'C00-00004', 'tenure': 42, 'monthly_fee': 11.81, 'su…",
+        "{'id': 'C00-00005', 'tenure': 6, 'monthly_fee': 43.98, 'sup…",
+        "{'id': 'C00-00006', 'tenure': 66, 'monthly_fee': 20.87, 'su…",
+        "{'id': 'C00-00007', 'tenure': 24, 'monthly_fee': 14.06, 'su…",
+        "{'id': 'C00-00008', 'tenure': 57, 'monthly_fee': 14.28, 'su…",
+        "{'id': 'C00-00009', 'tenure': 37, 'monthly_fee': 15.35, 'su…",
+        "{'id': 'C00-00010', 'tenure': 23, 'monthly_fee': 41.6, 'sup…",
+        "{'id': 'C00-00011', 'tenure': 72, 'monthly_fee': 40.76, 'su…",
+        "{'id': 'C00-00012', 'tenure': 23, 'monthly_fee': 17.77, 'su…",
+        "…"
+       ],
+       "ref": 5
+      },
+      "X": {
+       "r": "[[67, 15.78, 1, 47.6, 0], [71, 40.15, 1, 30.1, 1], [25, 22.…",
+       "t": "list",
+       "items": [
+        "[67, 15.78, 1, 47.6, 0]",
+        "[71, 40.15, 1, 30.1, 1]",
+        "[25, 22.21, 3, 21.3, 0]",
+        "[42, 11.81, 0, 22.2, 0]",
+        "[6, 43.98, 0, 29.4, 1]",
+        "[66, 20.87, 0, 24.7, 0]",
+        "[24, 14.06, 0, 44.6, 0]",
+        "[57, 14.28, 0, 22.2, 0]",
+        "[37, 15.35, 1, 29.6, 0]",
+        "[23, 41.6, 0, 37.2, 1]",
+        "[72, 40.76, 0, 37.7, 1]",
+        "[23, 17.77, 0, 37.4, 0]",
+        "…"
+       ],
+       "ref": 6
+      },
+      "y": {
+       "r": "[0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0…",
+       "t": "list",
+       "items": [
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "…"
+       ],
+       "ref": 7
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 8,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_customers": {
+       "r": "make_customers",
+       "t": "function"
+      },
+      "RandomForestClassifier": {
+       "r": "RandomForestClassifier",
+       "t": "class"
+      },
+      "NUMERIC": {
+       "r": "['tenure', 'monthly_fee', 'support_calls', 'usage_hours']",
+       "t": "list",
+       "items": [
+        "'tenure'",
+        "'monthly_fee'",
+        "'support_calls'",
+        "'usage_hours'"
+       ],
+       "ref": 1
+      },
+      "to_xy": {
+       "r": "to_xy",
+       "t": "function"
+      },
+      "X_test": {
+       "r": "[[25, 23.0, 0, 33.0, 0], [29, 46.69, 0, 38.8, 1], [61, 50.6…",
+       "t": "list",
+       "items": [
+        "[25, 23.0, 0, 33.0, 0]",
+        "[29, 46.69, 0, 38.8, 1]",
+        "[61, 50.69, 0, 32.8, 1]",
+        "[9, 43.15, 0, 44.1, 1]",
+        "[38, 20.62, 1, 23.7, 0]",
+        "[63, 26.39, 0, 16.0, 0]",
+        "[14, 21.96, 0, 39.3, 0]",
+        "[67, 22.9, 0, 25.1, 0]",
+        "[65, 12.97, 1, 29.7, 0]",
+        "[70, 14.57, 2, 36.7, 0]",
+        "[11, 23.82, 0, 25.0, 0]",
+        "[36, 22.98, 0, 28.0, 0]",
+        "…"
+       ],
+       "ref": 3
+      },
+      "y_test": {
+       "r": "[0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 0, 0, 0, 0…",
+       "t": "list",
+       "items": [
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "…"
+       ],
+       "ref": 4
+      },
+      "evaluate": {
+       "r": "evaluate",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "evaluate",
+     "vars": {
+      "rows": {
+       "r": "[{'id': 'C00-00001', 'tenure': 67, 'monthly_fee': 15.78, 's…",
+       "t": "list",
+       "items": [
+        "{'id': 'C00-00001', 'tenure': 67, 'monthly_fee': 15.78, 'su…",
+        "{'id': 'C00-00002', 'tenure': 71, 'monthly_fee': 40.15, 'su…",
+        "{'id': 'C00-00003', 'tenure': 25, 'monthly_fee': 22.21, 'su…",
+        "{'id': 'C00-00004', 'tenure': 42, 'monthly_fee': 11.81, 'su…",
+        "{'id': 'C00-00005', 'tenure': 6, 'monthly_fee': 43.98, 'sup…",
+        "{'id': 'C00-00006', 'tenure': 66, 'monthly_fee': 20.87, 'su…",
+        "{'id': 'C00-00007', 'tenure': 24, 'monthly_fee': 14.06, 'su…",
+        "{'id': 'C00-00008', 'tenure': 57, 'monthly_fee': 14.28, 'su…",
+        "{'id': 'C00-00009', 'tenure': 37, 'monthly_fee': 15.35, 'su…",
+        "{'id': 'C00-00010', 'tenure': 23, 'monthly_fee': 41.6, 'sup…",
+        "{'id': 'C00-00011', 'tenure': 72, 'monthly_fee': 40.76, 'su…",
+        "{'id': 'C00-00012', 'tenure': 23, 'monthly_fee': 17.77, 'su…",
+        "…"
+       ],
+       "ref": 5
+      },
+      "model": {
+       "r": "RandomForestClassifier(n_estimators=50, random_state=0)",
+       "t": "RandomForestClassifier"
+      }
+     }
+    },
+    {
+     "func": "to_xy",
+     "vars": {
+      "rows": {
+       "r": "[{'id': 'C00-00001', 'tenure': 67, 'monthly_fee': 15.78, 's…",
+       "t": "list",
+       "items": [
+        "{'id': 'C00-00001', 'tenure': 67, 'monthly_fee': 15.78, 'su…",
+        "{'id': 'C00-00002', 'tenure': 71, 'monthly_fee': 40.15, 'su…",
+        "{'id': 'C00-00003', 'tenure': 25, 'monthly_fee': 22.21, 'su…",
+        "{'id': 'C00-00004', 'tenure': 42, 'monthly_fee': 11.81, 'su…",
+        "{'id': 'C00-00005', 'tenure': 6, 'monthly_fee': 43.98, 'sup…",
+        "{'id': 'C00-00006', 'tenure': 66, 'monthly_fee': 20.87, 'su…",
+        "{'id': 'C00-00007', 'tenure': 24, 'monthly_fee': 14.06, 'su…",
+        "{'id': 'C00-00008', 'tenure': 57, 'monthly_fee': 14.28, 'su…",
+        "{'id': 'C00-00009', 'tenure': 37, 'monthly_fee': 15.35, 'su…",
+        "{'id': 'C00-00010', 'tenure': 23, 'monthly_fee': 41.6, 'sup…",
+        "{'id': 'C00-00011', 'tenure': 72, 'monthly_fee': 40.76, 'su…",
+        "{'id': 'C00-00012', 'tenure': 23, 'monthly_fee': 17.77, 'su…",
+        "…"
+       ],
+       "ref": 5
+      },
+      "X": {
+       "r": "[[67, 15.78, 1, 47.6, 0], [71, 40.15, 1, 30.1, 1], [25, 22.…",
+       "t": "list",
+       "items": [
+        "[67, 15.78, 1, 47.6, 0]",
+        "[71, 40.15, 1, 30.1, 1]",
+        "[25, 22.21, 3, 21.3, 0]",
+        "[42, 11.81, 0, 22.2, 0]",
+        "[6, 43.98, 0, 29.4, 1]",
+        "[66, 20.87, 0, 24.7, 0]",
+        "[24, 14.06, 0, 44.6, 0]",
+        "[57, 14.28, 0, 22.2, 0]",
+        "[37, 15.35, 1, 29.6, 0]",
+        "[23, 41.6, 0, 37.2, 1]",
+        "[72, 40.76, 0, 37.7, 1]",
+        "[23, 17.77, 0, 37.4, 0]",
+        "…"
+       ],
+       "ref": 6
+      },
+      "y": {
+       "r": "[0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0…",
+       "t": "list",
+       "items": [
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "…"
+       ],
+       "ref": 7
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 8,
+   "kind": "return",
+   "value": "([[67, 15.78, 1, 47.6, 0], [71, 40.15, 1, 30.1, 1], [25, 22…",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_customers": {
+       "r": "make_customers",
+       "t": "function"
+      },
+      "RandomForestClassifier": {
+       "r": "RandomForestClassifier",
+       "t": "class"
+      },
+      "NUMERIC": {
+       "r": "['tenure', 'monthly_fee', 'support_calls', 'usage_hours']",
+       "t": "list",
+       "items": [
+        "'tenure'",
+        "'monthly_fee'",
+        "'support_calls'",
+        "'usage_hours'"
+       ],
+       "ref": 1
+      },
+      "to_xy": {
+       "r": "to_xy",
+       "t": "function"
+      },
+      "X_test": {
+       "r": "[[25, 23.0, 0, 33.0, 0], [29, 46.69, 0, 38.8, 1], [61, 50.6…",
+       "t": "list",
+       "items": [
+        "[25, 23.0, 0, 33.0, 0]",
+        "[29, 46.69, 0, 38.8, 1]",
+        "[61, 50.69, 0, 32.8, 1]",
+        "[9, 43.15, 0, 44.1, 1]",
+        "[38, 20.62, 1, 23.7, 0]",
+        "[63, 26.39, 0, 16.0, 0]",
+        "[14, 21.96, 0, 39.3, 0]",
+        "[67, 22.9, 0, 25.1, 0]",
+        "[65, 12.97, 1, 29.7, 0]",
+        "[70, 14.57, 2, 36.7, 0]",
+        "[11, 23.82, 0, 25.0, 0]",
+        "[36, 22.98, 0, 28.0, 0]",
+        "…"
+       ],
+       "ref": 3
+      },
+      "y_test": {
+       "r": "[0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 0, 0, 0, 0…",
+       "t": "list",
+       "items": [
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "…"
+       ],
+       "ref": 4
+      },
+      "evaluate": {
+       "r": "evaluate",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "evaluate",
+     "vars": {
+      "rows": {
+       "r": "[{'id': 'C00-00001', 'tenure': 67, 'monthly_fee': 15.78, 's…",
+       "t": "list",
+       "items": [
+        "{'id': 'C00-00001', 'tenure': 67, 'monthly_fee': 15.78, 'su…",
+        "{'id': 'C00-00002', 'tenure': 71, 'monthly_fee': 40.15, 'su…",
+        "{'id': 'C00-00003', 'tenure': 25, 'monthly_fee': 22.21, 'su…",
+        "{'id': 'C00-00004', 'tenure': 42, 'monthly_fee': 11.81, 'su…",
+        "{'id': 'C00-00005', 'tenure': 6, 'monthly_fee': 43.98, 'sup…",
+        "{'id': 'C00-00006', 'tenure': 66, 'monthly_fee': 20.87, 'su…",
+        "{'id': 'C00-00007', 'tenure': 24, 'monthly_fee': 14.06, 'su…",
+        "{'id': 'C00-00008', 'tenure': 57, 'monthly_fee': 14.28, 'su…",
+        "{'id': 'C00-00009', 'tenure': 37, 'monthly_fee': 15.35, 'su…",
+        "{'id': 'C00-00010', 'tenure': 23, 'monthly_fee': 41.6, 'sup…",
+        "{'id': 'C00-00011', 'tenure': 72, 'monthly_fee': 40.76, 'su…",
+        "{'id': 'C00-00012', 'tenure': 23, 'monthly_fee': 17.77, 'su…",
+        "…"
+       ],
+       "ref": 5
+      },
+      "model": {
+       "r": "RandomForestClassifier(n_estimators=50, random_state=0)",
+       "t": "RandomForestClassifier"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 17,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_customers": {
+       "r": "make_customers",
+       "t": "function"
+      },
+      "RandomForestClassifier": {
+       "r": "RandomForestClassifier",
+       "t": "class"
+      },
+      "NUMERIC": {
+       "r": "['tenure', 'monthly_fee', 'support_calls', 'usage_hours']",
+       "t": "list",
+       "items": [
+        "'tenure'",
+        "'monthly_fee'",
+        "'support_calls'",
+        "'usage_hours'"
+       ],
+       "ref": 1
+      },
+      "to_xy": {
+       "r": "to_xy",
+       "t": "function"
+      },
+      "X_test": {
+       "r": "[[25, 23.0, 0, 33.0, 0], [29, 46.69, 0, 38.8, 1], [61, 50.6…",
+       "t": "list",
+       "items": [
+        "[25, 23.0, 0, 33.0, 0]",
+        "[29, 46.69, 0, 38.8, 1]",
+        "[61, 50.69, 0, 32.8, 1]",
+        "[9, 43.15, 0, 44.1, 1]",
+        "[38, 20.62, 1, 23.7, 0]",
+        "[63, 26.39, 0, 16.0, 0]",
+        "[14, 21.96, 0, 39.3, 0]",
+        "[67, 22.9, 0, 25.1, 0]",
+        "[65, 12.97, 1, 29.7, 0]",
+        "[70, 14.57, 2, 36.7, 0]",
+        "[11, 23.82, 0, 25.0, 0]",
+        "[36, 22.98, 0, 28.0, 0]",
+        "…"
+       ],
+       "ref": 3
+      },
+      "y_test": {
+       "r": "[0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 0, 0, 0, 0…",
+       "t": "list",
+       "items": [
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "…"
+       ],
+       "ref": 4
+      },
+      "evaluate": {
+       "r": "evaluate",
+       "t": "function"
+      }
+     }
+    },
+    {
+     "func": "evaluate",
+     "vars": {
+      "rows": {
+       "r": "[{'id': 'C00-00001', 'tenure': 67, 'monthly_fee': 15.78, 's…",
+       "t": "list",
+       "items": [
+        "{'id': 'C00-00001', 'tenure': 67, 'monthly_fee': 15.78, 'su…",
+        "{'id': 'C00-00002', 'tenure': 71, 'monthly_fee': 40.15, 'su…",
+        "{'id': 'C00-00003', 'tenure': 25, 'monthly_fee': 22.21, 'su…",
+        "{'id': 'C00-00004', 'tenure': 42, 'monthly_fee': 11.81, 'su…",
+        "{'id': 'C00-00005', 'tenure': 6, 'monthly_fee': 43.98, 'sup…",
+        "{'id': 'C00-00006', 'tenure': 66, 'monthly_fee': 20.87, 'su…",
+        "{'id': 'C00-00007', 'tenure': 24, 'monthly_fee': 14.06, 'su…",
+        "{'id': 'C00-00008', 'tenure': 57, 'monthly_fee': 14.28, 'su…",
+        "{'id': 'C00-00009', 'tenure': 37, 'monthly_fee': 15.35, 'su…",
+        "{'id': 'C00-00010', 'tenure': 23, 'monthly_fee': 41.6, 'sup…",
+        "{'id': 'C00-00011', 'tenure': 72, 'monthly_fee': 40.76, 'su…",
+        "{'id': 'C00-00012', 'tenure': 23, 'monthly_fee': 17.77, 'su…",
+        "…"
+       ],
+       "ref": 5
+      },
+      "model": {
+       "r": "RandomForestClassifier(n_estimators=50, random_state=0)",
+       "t": "RandomForestClassifier"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 17,
+   "kind": "return",
+   "value": "0.79",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_customers": {
+       "r": "make_customers",
+       "t": "function"
+      },
+      "RandomForestClassifier": {
+       "r": "RandomForestClassifier",
+       "t": "class"
+      },
+      "NUMERIC": {
+       "r": "['tenure', 'monthly_fee', 'support_calls', 'usage_hours']",
+       "t": "list",
+       "items": [
+        "'tenure'",
+        "'monthly_fee'",
+        "'support_calls'",
+        "'usage_hours'"
+       ],
+       "ref": 1
+      },
+      "to_xy": {
+       "r": "to_xy",
+       "t": "function"
+      },
+      "X_test": {
+       "r": "[[25, 23.0, 0, 33.0, 0], [29, 46.69, 0, 38.8, 1], [61, 50.6…",
+       "t": "list",
+       "items": [
+        "[25, 23.0, 0, 33.0, 0]",
+        "[29, 46.69, 0, 38.8, 1]",
+        "[61, 50.69, 0, 32.8, 1]",
+        "[9, 43.15, 0, 44.1, 1]",
+        "[38, 20.62, 1, 23.7, 0]",
+        "[63, 26.39, 0, 16.0, 0]",
+        "[14, 21.96, 0, 39.3, 0]",
+        "[67, 22.9, 0, 25.1, 0]",
+        "[65, 12.97, 1, 29.7, 0]",
+        "[70, 14.57, 2, 36.7, 0]",
+        "[11, 23.82, 0, 25.0, 0]",
+        "[36, 22.98, 0, 28.0, 0]",
+        "…"
+       ],
+       "ref": 3
+      },
+      "y_test": {
+       "r": "[0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 0, 0, 0, 0…",
+       "t": "list",
+       "items": [
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "…"
+       ],
+       "ref": 4
+      },
+      "evaluate": {
+       "r": "evaluate",
+       "t": "function"
+      }
+     }
+    }
+   ],
+   "out": "clean batch: 0.79\n"
+  }
+ ],
+ "base": [
+  {
+   "func": "",
+   "vars": {
+    "make_customers": {
+     "r": "make_customers",
+     "t": "function"
+    }
+   }
+  }
+ ]
+}

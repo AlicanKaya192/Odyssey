@@ -70,6 +70,10 @@ for attempt in [1, 2, 3]:
     print("attempt", attempt, "accuracy:", round(model.score(X_test, y_test), 3))
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: sabit-tohum -->
+
 ```text
 attempt 1 accuracy: 0.768
 attempt 2 accuracy: 0.768

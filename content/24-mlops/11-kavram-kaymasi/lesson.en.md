@@ -103,6 +103,10 @@ for name, a, b in zip(NAMES, old_w, new_w):
     print(f"{name:14} {a:6.2f} {b:6.2f}")
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: agirlik-degisimi -->
+
 ```text
 tenure          -1.25  -1.31
 monthly_fee      0.87   1.89

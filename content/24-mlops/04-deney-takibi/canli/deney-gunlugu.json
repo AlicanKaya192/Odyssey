@@ -1,0 +1,3107 @@
+{
+ "code": [
+  "import json",
+  "from pathlib import Path",
+  "",
+  "LOG = Path(\"runs.jsonl\")",
+  "",
+  "",
+  "def log_run(params, metrics):",
+  "    run_id = len(load_runs()) + 1",
+  "    record = {\"run\": run_id, \"params\": params, \"metrics\": metrics}",
+  "    with LOG.open(\"a\", encoding=\"utf-8\") as f:",
+  "        f.write(json.dumps(record) + \"\\n\")",
+  "    return run_id",
+  "",
+  "",
+  "def load_runs():",
+  "    if not LOG.exists():",
+  "        return []",
+  "    lines = LOG.read_text(encoding=\"utf-8\").splitlines()",
+  "    return [json.loads(line) for line in lines]",
+  "",
+  "",
+  "stays = 1 - sum(y_val) / len(y_val)",
+  "log_run({\"model\": \"baseline\"}, {\"val_accuracy\": round(stays, 3)})",
+  "print(LOG.read_text(encoding=\"utf-8\"))"
+ ],
+ "setup": [
+  "import math, random",
+  "def make_customers(n, seed=7, month=0):",
+  "    rng, shift, rows = random.Random(f\"{seed}-{month}\"), min(month, 6) / 6, []",
+  "    fee_w, calls_w = (0.04, 0.9) if month < 4 else (0.15, 0.1)",
+  "    for i in range(n):",
+  "        plan = \"pro\" if rng.random() < 0.4 else \"basic\"",
+  "        row = {\"id\": f\"C{month:02d}-{i + 1:05d}\", \"tenure\": rng.randint(1, 72),",
+  "               \"monthly_fee\": round(max(5.0, rng.gauss((45.0 if plan == \"pro\" else 20.0) + 6 * shift, 4)), 2),",
+  "               \"support_calls\": min(10, int(rng.expovariate(1 / (1.2 + shift)))),",
+  "               \"usage_hours\": round(max(0.0, rng.gauss(32 - 10 * shift, 9)), 1), \"plan\": plan}",
+  "        score = (0.3 - 0.06 * row[\"tenure\"] + fee_w * (row[\"monthly_fee\"] - 30)",
+  "                 + calls_w * row[\"support_calls\"] - 0.09 * (row[\"usage_hours\"] - 30))",
+  "        row[\"churned\"] = 1 if rng.random() < 1 / (1 + math.exp(-score)) else 0",
+  "        rows.append(row)",
+  "    return rows",
+  "from sklearn.model_selection import train_test_split",
+  "y = [r[\"churned\"] for r in make_customers(3000)]",
+  "y_train, y_rest = train_test_split(y, test_size=0.4, random_state=0)",
+  "y_val, y_test = train_test_split(y_rest, test_size=0.5, random_state=0)"
+ ],
+ "notes": [
+  {
+   "line": 1,
+   "what": {
+    "tr": "`json` modülü içe aktarılır; kayıtları metne çevirmek için kullanılacak.",
+    "en": "The `json` module is imported; it will turn records into text."
+   }
+  },
+  {
+   "line": 2,
+   "what": {
+    "tr": "Dosya yollarıyla çalışmak için `Path` içe aktarılır.",
+    "en": "`Path` is imported to work with file paths."
+   }
+  },
+  {
+   "line": 4,
+   "what": {
+    "tr": "`LOG` günlük dosyasının yolu olur: `runs.jsonl`.",
+    "en": "`LOG` becomes the path of the log file: `runs.jsonl`."
+   },
+   "why": {
+    "tr": "Her satırı ayrı bir JSON kaydı olan dosyaya \"JSON Lines\" denir. Yeni kayıt sona eklenir, eskiler değişmez.",
+    "en": "A file where each line is a separate JSON record is called \"JSON Lines\". A new record is added at the end and old ones never change."
+   }
+  },
+  {
+   "line": 7,
+   "what": {
+    "tr": "`log_run` tanımlanır; henüz çalışmaz.",
+    "en": "`log_run` is defined; it does not run yet."
+   },
+   "why": {
+    "tr": "Bir deneyin ayarlarını (`params`) ve sonuçlarını (`metrics`) numaralı bir kayıt olarak günlüğe ekler.",
+    "en": "It adds the settings (`params`) and the results (`metrics`) of one experiment to the log as a numbered record."
+   }
+  },
+  {
+   "line": 15,
+   "what": {
+    "tr": "`load_runs` tanımlanır; günlükteki kayıtları okuyacak.",
+    "en": "`load_runs` is defined; it will read the records in the log."
+   }
+  },
+  {
+   "line": 22,
+   "what": {
+    "tr": "Doğrulama kümesinin kaç müşteriyi \"kalacak\" saydığı hesaplanır: `stays` yaklaşık 0,748.",
+    "en": "The share of the validation set that \"stays\" is computed: `stays` is about 0.748."
+   },
+   "why": {
+    "tr": "Herkese \"kalır\" diyen en basit kuralın doğruluğu bu. Her model en az bunu geçmeli; buna taban çizgisi (baseline) denir.",
+    "en": "This is the accuracy of the simplest rule that says \"stays\" for everyone. Every model has to beat at least this; it is called the baseline."
+   }
+  },
+  {
+   "line": 23,
+   "what": {
+    "tr": "`log_run` taban çizgisinin ayarı ve sonucuyla çağrılır; içine girilir.",
+    "en": "`log_run` is called with the baseline's setting and result; we step inside."
+   },
+   "why": {
+    "tr": "Sonuç 3 ondalığa yuvarlanır: 0,748.",
+    "en": "The result is rounded to 3 decimals: 0.748."
+   }
+  },
+  {
+   "line": 8,
+   "what": {
+    "tr": "Yeni kaydın numarası için önce `load_runs()` çağrılır, uzunluğuna 1 eklenir.",
+    "en": "To get the number of the new record, `load_runs()` is called first and 1 is added to its length."
+   }
+  },
+  {
+   "line": 16,
+   "what": {
+    "tr": "`LOG` dosyası var mı diye bakılır; henüz yok.",
+    "en": "It checks whether the `LOG` file exists; it does not yet."
+   },
+   "why": {
+    "tr": "İlk deneyde günlük daha açılmadı, bu normal.",
+    "en": "On the first experiment the log has not been created yet; that is normal."
+   }
+  },
+  {
+   "line": 17,
+   "what": {
+    "tr": "`return []`: kayıt yok, boş liste döner.",
+    "en": "`return []`: there are no records, so an empty list is returned."
+   },
+   "why": {
+    "tr": "`None` yerine boş liste döndürmek, çağıranın `len(...)` gibi işlemleri hata almadan yapmasını sağlar.",
+    "en": "Returning an empty list instead of `None` lets the caller use things like `len(...)` without an error."
+   }
+  },
+  {
+   "line": 17,
+   "kind": "return",
+   "what": {
+    "tr": "`load_runs` boş liste verdi; `len([]) + 1` ile `run_id` 1 olur.",
+    "en": "`load_runs` gave an empty list; `len([]) + 1` makes `run_id` 1."
+   },
+   "ask": {
+    "type": "value",
+    "var": "run_id",
+    "choices": [
+     "0",
+     "1",
+     "2"
+    ],
+    "q": {
+     "tr": "Günlükte hiç kayıt yok. `run_id` ne olur?",
+     "en": "The log has no records. What does `run_id` become?"
+    },
+    "explain": {
+     "tr": "Numara \"kayıt sayısı + 1\" diye bulunur. Sayı 0 olunca ilk kaydın numarası 1 olur; 0'dan başlamaz.",
+     "en": "The number is \"count of records + 1\". With 0 records the first record gets number 1; it does not start at 0."
+    }
+   }
+  },
+  {
+   "line": 9,
+   "what": {
+    "tr": "Kayıt bir sözlük olarak kurulur: numara, ayarlar ve sonuçlar.",
+    "en": "The record is built as a dictionary: number, settings and results."
+   }
+  },
+  {
+   "line": 10,
+   "what": {
+    "tr": "`LOG` dosyası `\"a\"` kipiyle açılır: yazılacak şey dosyanın sonuna eklenir.",
+    "en": "The `LOG` file is opened in `\"a\"` (append) mode: whatever is written goes to the end of the file."
+   },
+   "why": {
+    "tr": "`\"w\"` kipi her seferinde dosyayı silip baştan yazardı; eski deneyler kaybolurdu.",
+    "en": "`\"w\"` mode would wipe the file every time and the old experiments would be lost."
+   }
+  },
+  {
+   "line": 11,
+   "what": {
+    "tr": "Kayıt tek satırlık metne çevrilip dosyaya yazılır.",
+    "en": "The record is turned into one line of text and written to the file."
+   }
+  },
+  {
+   "line": 10,
+   "what": {
+    "tr": "`with` bloğu biter; dosya kapanır.",
+    "en": "The `with` block ends; the file is closed."
+   },
+   "why": {
+    "tr": "Kapanırken yazılanlar diske gerçekten kaydedilir.",
+    "en": "On closing, what was written is really saved to disk."
+   }
+  },
+  {
+   "line": 12,
+   "what": {
+    "tr": "`return run_id`: yeni kaydın numarası, 1, döndürülecek.",
+    "en": "`return run_id`: the number of the new record, 1, is about to be returned."
+   }
+  },
+  {
+   "line": 12,
+   "kind": "return",
+   "what": {
+    "tr": "`log_run` 1 döndürdü; çağıran bu sayıyı kullanmadığı için sonuç atılır.",
+    "en": "`log_run` returned 1; the caller does not use it, so the result is dropped."
+   }
+  },
+  {
+   "line": 24,
+   "what": {
+    "tr": "Dosyanın içeriği ekrana yazılır: tek satır, tek kayıt.",
+    "en": "The content of the file is printed: one line, one record."
+   },
+   "why": {
+    "tr": "Sonraki her deney bu dosyaya bir satır ekleyecek; deneyleri sonradan sıralayıp karşılaştırabileceğiz.",
+    "en": "Every later experiment will add one line to this file; we will be able to sort and compare the experiments afterwards."
+   }
+  }
+ ],
+ "steps": [
+  {
+   "line": 1,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_customers": {
+       "r": "make_customers",
+       "t": "function"
+      },
+      "train_test_split": {
+       "r": "train_test_split",
+       "t": "function"
+      },
+      "y": {
+       "r": "[0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0…",
+       "t": "list",
+       "items": [
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "…"
+       ],
+       "ref": 1
+      },
+      "y_train": {
+       "r": "[0, 1, 0, 0, 0, 0, 0, 1, 0, 1, 0, 1, 1, 0, 0, 0, 0, 0, 0, 1…",
+       "t": "list",
+       "items": [
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "0",
+        "1",
+        "0",
+        "1",
+        "…"
+       ],
+       "ref": 2
+      },
+      "y_rest": {
+       "r": "[0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0, 0, 1, 0, 0…",
+       "t": "list",
+       "items": [
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "…"
+       ],
+       "ref": 3
+      },
+      "y_val": {
+       "r": "[0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 1, 0, 0, 0, 0, 0…",
+       "t": "list",
+       "items": [
+        "0",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "…"
+       ],
+       "ref": 4
+      },
+      "y_test": {
+       "r": "[0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 0, 0, 0, 0, 1, 0, 0, 0…",
+       "t": "list",
+       "items": [
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "1",
+        "1",
+        "…"
+       ],
+       "ref": 5
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 2,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_customers": {
+       "r": "make_customers",
+       "t": "function"
+      },
+      "train_test_split": {
+       "r": "train_test_split",
+       "t": "function"
+      },
+      "y": {
+       "r": "[0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0…",
+       "t": "list",
+       "items": [
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "…"
+       ],
+       "ref": 1
+      },
+      "y_train": {
+       "r": "[0, 1, 0, 0, 0, 0, 0, 1, 0, 1, 0, 1, 1, 0, 0, 0, 0, 0, 0, 1…",
+       "t": "list",
+       "items": [
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "0",
+        "1",
+        "0",
+        "1",
+        "…"
+       ],
+       "ref": 2
+      },
+      "y_rest": {
+       "r": "[0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0, 0, 1, 0, 0…",
+       "t": "list",
+       "items": [
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "…"
+       ],
+       "ref": 3
+      },
+      "y_val": {
+       "r": "[0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 1, 0, 0, 0, 0, 0…",
+       "t": "list",
+       "items": [
+        "0",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "…"
+       ],
+       "ref": 4
+      },
+      "y_test": {
+       "r": "[0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 0, 0, 0, 0, 1, 0, 0, 0…",
+       "t": "list",
+       "items": [
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "1",
+        "1",
+        "…"
+       ],
+       "ref": 5
+      },
+      "Path": {
+       "r": "Path",
+       "t": "class"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 4,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_customers": {
+       "r": "make_customers",
+       "t": "function"
+      },
+      "train_test_split": {
+       "r": "train_test_split",
+       "t": "function"
+      },
+      "y": {
+       "r": "[0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0…",
+       "t": "list",
+       "items": [
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "…"
+       ],
+       "ref": 1
+      },
+      "y_train": {
+       "r": "[0, 1, 0, 0, 0, 0, 0, 1, 0, 1, 0, 1, 1, 0, 0, 0, 0, 0, 0, 1…",
+       "t": "list",
+       "items": [
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "0",
+        "1",
+        "0",
+        "1",
+        "…"
+       ],
+       "ref": 2
+      },
+      "y_rest": {
+       "r": "[0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0, 0, 1, 0, 0…",
+       "t": "list",
+       "items": [
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "…"
+       ],
+       "ref": 3
+      },
+      "y_val": {
+       "r": "[0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 1, 0, 0, 0, 0, 0…",
+       "t": "list",
+       "items": [
+        "0",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "…"
+       ],
+       "ref": 4
+      },
+      "y_test": {
+       "r": "[0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 0, 0, 0, 0, 1, 0, 0, 0…",
+       "t": "list",
+       "items": [
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "1",
+        "1",
+        "…"
+       ],
+       "ref": 5
+      },
+      "Path": {
+       "r": "Path",
+       "t": "class"
+      },
+      "LOG": {
+       "r": "Path('runs.jsonl')",
+       "t": "WindowsPath"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 7,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_customers": {
+       "r": "make_customers",
+       "t": "function"
+      },
+      "train_test_split": {
+       "r": "train_test_split",
+       "t": "function"
+      },
+      "y": {
+       "r": "[0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0…",
+       "t": "list",
+       "items": [
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "…"
+       ],
+       "ref": 1
+      },
+      "y_train": {
+       "r": "[0, 1, 0, 0, 0, 0, 0, 1, 0, 1, 0, 1, 1, 0, 0, 0, 0, 0, 0, 1…",
+       "t": "list",
+       "items": [
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "0",
+        "1",
+        "0",
+        "1",
+        "…"
+       ],
+       "ref": 2
+      },
+      "y_rest": {
+       "r": "[0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0, 0, 1, 0, 0…",
+       "t": "list",
+       "items": [
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "…"
+       ],
+       "ref": 3
+      },
+      "y_val": {
+       "r": "[0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 1, 0, 0, 0, 0, 0…",
+       "t": "list",
+       "items": [
+        "0",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "…"
+       ],
+       "ref": 4
+      },
+      "y_test": {
+       "r": "[0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 0, 0, 0, 0, 1, 0, 0, 0…",
+       "t": "list",
+       "items": [
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "1",
+        "1",
+        "…"
+       ],
+       "ref": 5
+      },
+      "Path": {
+       "r": "Path",
+       "t": "class"
+      },
+      "LOG": {
+       "r": "Path('runs.jsonl')",
+       "t": "WindowsPath"
+      },
+      "log_run": {
+       "r": "log_run",
+       "t": "function"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 15,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_customers": {
+       "r": "make_customers",
+       "t": "function"
+      },
+      "train_test_split": {
+       "r": "train_test_split",
+       "t": "function"
+      },
+      "y": {
+       "r": "[0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0…",
+       "t": "list",
+       "items": [
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "…"
+       ],
+       "ref": 1
+      },
+      "y_train": {
+       "r": "[0, 1, 0, 0, 0, 0, 0, 1, 0, 1, 0, 1, 1, 0, 0, 0, 0, 0, 0, 1…",
+       "t": "list",
+       "items": [
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "0",
+        "1",
+        "0",
+        "1",
+        "…"
+       ],
+       "ref": 2
+      },
+      "y_rest": {
+       "r": "[0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0, 0, 1, 0, 0…",
+       "t": "list",
+       "items": [
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "…"
+       ],
+       "ref": 3
+      },
+      "y_val": {
+       "r": "[0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 1, 0, 0, 0, 0, 0…",
+       "t": "list",
+       "items": [
+        "0",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "…"
+       ],
+       "ref": 4
+      },
+      "y_test": {
+       "r": "[0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 0, 0, 0, 0, 1, 0, 0, 0…",
+       "t": "list",
+       "items": [
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "1",
+        "1",
+        "…"
+       ],
+       "ref": 5
+      },
+      "Path": {
+       "r": "Path",
+       "t": "class"
+      },
+      "LOG": {
+       "r": "Path('runs.jsonl')",
+       "t": "WindowsPath"
+      },
+      "log_run": {
+       "r": "log_run",
+       "t": "function"
+      },
+      "load_runs": {
+       "r": "load_runs",
+       "t": "function"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 22,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_customers": {
+       "r": "make_customers",
+       "t": "function"
+      },
+      "train_test_split": {
+       "r": "train_test_split",
+       "t": "function"
+      },
+      "y": {
+       "r": "[0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0…",
+       "t": "list",
+       "items": [
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "…"
+       ],
+       "ref": 1
+      },
+      "y_train": {
+       "r": "[0, 1, 0, 0, 0, 0, 0, 1, 0, 1, 0, 1, 1, 0, 0, 0, 0, 0, 0, 1…",
+       "t": "list",
+       "items": [
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "0",
+        "1",
+        "0",
+        "1",
+        "…"
+       ],
+       "ref": 2
+      },
+      "y_rest": {
+       "r": "[0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0, 0, 1, 0, 0…",
+       "t": "list",
+       "items": [
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "…"
+       ],
+       "ref": 3
+      },
+      "y_val": {
+       "r": "[0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 1, 0, 0, 0, 0, 0…",
+       "t": "list",
+       "items": [
+        "0",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "…"
+       ],
+       "ref": 4
+      },
+      "y_test": {
+       "r": "[0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 0, 0, 0, 0, 1, 0, 0, 0…",
+       "t": "list",
+       "items": [
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "1",
+        "1",
+        "…"
+       ],
+       "ref": 5
+      },
+      "Path": {
+       "r": "Path",
+       "t": "class"
+      },
+      "LOG": {
+       "r": "Path('runs.jsonl')",
+       "t": "WindowsPath"
+      },
+      "log_run": {
+       "r": "log_run",
+       "t": "function"
+      },
+      "load_runs": {
+       "r": "load_runs",
+       "t": "function"
+      },
+      "stays": {
+       "r": "0.7483333333333333",
+       "t": "float"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 23,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_customers": {
+       "r": "make_customers",
+       "t": "function"
+      },
+      "train_test_split": {
+       "r": "train_test_split",
+       "t": "function"
+      },
+      "y": {
+       "r": "[0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0…",
+       "t": "list",
+       "items": [
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "…"
+       ],
+       "ref": 1
+      },
+      "y_train": {
+       "r": "[0, 1, 0, 0, 0, 0, 0, 1, 0, 1, 0, 1, 1, 0, 0, 0, 0, 0, 0, 1…",
+       "t": "list",
+       "items": [
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "0",
+        "1",
+        "0",
+        "1",
+        "…"
+       ],
+       "ref": 2
+      },
+      "y_rest": {
+       "r": "[0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0, 0, 1, 0, 0…",
+       "t": "list",
+       "items": [
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "…"
+       ],
+       "ref": 3
+      },
+      "y_val": {
+       "r": "[0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 1, 0, 0, 0, 0, 0…",
+       "t": "list",
+       "items": [
+        "0",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "…"
+       ],
+       "ref": 4
+      },
+      "y_test": {
+       "r": "[0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 0, 0, 0, 0, 1, 0, 0, 0…",
+       "t": "list",
+       "items": [
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "1",
+        "1",
+        "…"
+       ],
+       "ref": 5
+      },
+      "Path": {
+       "r": "Path",
+       "t": "class"
+      },
+      "LOG": {
+       "r": "Path('runs.jsonl')",
+       "t": "WindowsPath"
+      },
+      "log_run": {
+       "r": "log_run",
+       "t": "function"
+      },
+      "load_runs": {
+       "r": "load_runs",
+       "t": "function"
+      },
+      "stays": {
+       "r": "0.7483333333333333",
+       "t": "float"
+      }
+     }
+    },
+    {
+     "func": "log_run",
+     "vars": {
+      "params": {
+       "r": "{'model': 'baseline'}",
+       "t": "dict",
+       "items": [
+        "'model': 'baseline'"
+       ],
+       "ref": 6
+      },
+      "metrics": {
+       "r": "{'val_accuracy': 0.748}",
+       "t": "dict",
+       "items": [
+        "'val_accuracy': 0.748"
+       ],
+       "ref": 7
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 8,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_customers": {
+       "r": "make_customers",
+       "t": "function"
+      },
+      "train_test_split": {
+       "r": "train_test_split",
+       "t": "function"
+      },
+      "y": {
+       "r": "[0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0…",
+       "t": "list",
+       "items": [
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "…"
+       ],
+       "ref": 1
+      },
+      "y_train": {
+       "r": "[0, 1, 0, 0, 0, 0, 0, 1, 0, 1, 0, 1, 1, 0, 0, 0, 0, 0, 0, 1…",
+       "t": "list",
+       "items": [
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "0",
+        "1",
+        "0",
+        "1",
+        "…"
+       ],
+       "ref": 2
+      },
+      "y_rest": {
+       "r": "[0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0, 0, 1, 0, 0…",
+       "t": "list",
+       "items": [
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "…"
+       ],
+       "ref": 3
+      },
+      "y_val": {
+       "r": "[0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 1, 0, 0, 0, 0, 0…",
+       "t": "list",
+       "items": [
+        "0",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "…"
+       ],
+       "ref": 4
+      },
+      "y_test": {
+       "r": "[0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 0, 0, 0, 0, 1, 0, 0, 0…",
+       "t": "list",
+       "items": [
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "1",
+        "1",
+        "…"
+       ],
+       "ref": 5
+      },
+      "Path": {
+       "r": "Path",
+       "t": "class"
+      },
+      "LOG": {
+       "r": "Path('runs.jsonl')",
+       "t": "WindowsPath"
+      },
+      "log_run": {
+       "r": "log_run",
+       "t": "function"
+      },
+      "load_runs": {
+       "r": "load_runs",
+       "t": "function"
+      },
+      "stays": {
+       "r": "0.7483333333333333",
+       "t": "float"
+      }
+     }
+    },
+    {
+     "func": "log_run",
+     "vars": {
+      "params": {
+       "r": "{'model': 'baseline'}",
+       "t": "dict",
+       "items": [
+        "'model': 'baseline'"
+       ],
+       "ref": 6
+      },
+      "metrics": {
+       "r": "{'val_accuracy': 0.748}",
+       "t": "dict",
+       "items": [
+        "'val_accuracy': 0.748"
+       ],
+       "ref": 7
+      }
+     }
+    },
+    {
+     "func": "load_runs",
+     "vars": {}
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 16,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_customers": {
+       "r": "make_customers",
+       "t": "function"
+      },
+      "train_test_split": {
+       "r": "train_test_split",
+       "t": "function"
+      },
+      "y": {
+       "r": "[0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0…",
+       "t": "list",
+       "items": [
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "…"
+       ],
+       "ref": 1
+      },
+      "y_train": {
+       "r": "[0, 1, 0, 0, 0, 0, 0, 1, 0, 1, 0, 1, 1, 0, 0, 0, 0, 0, 0, 1…",
+       "t": "list",
+       "items": [
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "0",
+        "1",
+        "0",
+        "1",
+        "…"
+       ],
+       "ref": 2
+      },
+      "y_rest": {
+       "r": "[0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0, 0, 1, 0, 0…",
+       "t": "list",
+       "items": [
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "…"
+       ],
+       "ref": 3
+      },
+      "y_val": {
+       "r": "[0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 1, 0, 0, 0, 0, 0…",
+       "t": "list",
+       "items": [
+        "0",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "…"
+       ],
+       "ref": 4
+      },
+      "y_test": {
+       "r": "[0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 0, 0, 0, 0, 1, 0, 0, 0…",
+       "t": "list",
+       "items": [
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "1",
+        "1",
+        "…"
+       ],
+       "ref": 5
+      },
+      "Path": {
+       "r": "Path",
+       "t": "class"
+      },
+      "LOG": {
+       "r": "Path('runs.jsonl')",
+       "t": "WindowsPath"
+      },
+      "log_run": {
+       "r": "log_run",
+       "t": "function"
+      },
+      "load_runs": {
+       "r": "load_runs",
+       "t": "function"
+      },
+      "stays": {
+       "r": "0.7483333333333333",
+       "t": "float"
+      }
+     }
+    },
+    {
+     "func": "log_run",
+     "vars": {
+      "params": {
+       "r": "{'model': 'baseline'}",
+       "t": "dict",
+       "items": [
+        "'model': 'baseline'"
+       ],
+       "ref": 6
+      },
+      "metrics": {
+       "r": "{'val_accuracy': 0.748}",
+       "t": "dict",
+       "items": [
+        "'val_accuracy': 0.748"
+       ],
+       "ref": 7
+      }
+     }
+    },
+    {
+     "func": "load_runs",
+     "vars": {}
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 17,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_customers": {
+       "r": "make_customers",
+       "t": "function"
+      },
+      "train_test_split": {
+       "r": "train_test_split",
+       "t": "function"
+      },
+      "y": {
+       "r": "[0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0…",
+       "t": "list",
+       "items": [
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "…"
+       ],
+       "ref": 1
+      },
+      "y_train": {
+       "r": "[0, 1, 0, 0, 0, 0, 0, 1, 0, 1, 0, 1, 1, 0, 0, 0, 0, 0, 0, 1…",
+       "t": "list",
+       "items": [
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "0",
+        "1",
+        "0",
+        "1",
+        "…"
+       ],
+       "ref": 2
+      },
+      "y_rest": {
+       "r": "[0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0, 0, 1, 0, 0…",
+       "t": "list",
+       "items": [
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "…"
+       ],
+       "ref": 3
+      },
+      "y_val": {
+       "r": "[0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 1, 0, 0, 0, 0, 0…",
+       "t": "list",
+       "items": [
+        "0",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "…"
+       ],
+       "ref": 4
+      },
+      "y_test": {
+       "r": "[0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 0, 0, 0, 0, 1, 0, 0, 0…",
+       "t": "list",
+       "items": [
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "1",
+        "1",
+        "…"
+       ],
+       "ref": 5
+      },
+      "Path": {
+       "r": "Path",
+       "t": "class"
+      },
+      "LOG": {
+       "r": "Path('runs.jsonl')",
+       "t": "WindowsPath"
+      },
+      "log_run": {
+       "r": "log_run",
+       "t": "function"
+      },
+      "load_runs": {
+       "r": "load_runs",
+       "t": "function"
+      },
+      "stays": {
+       "r": "0.7483333333333333",
+       "t": "float"
+      }
+     }
+    },
+    {
+     "func": "log_run",
+     "vars": {
+      "params": {
+       "r": "{'model': 'baseline'}",
+       "t": "dict",
+       "items": [
+        "'model': 'baseline'"
+       ],
+       "ref": 6
+      },
+      "metrics": {
+       "r": "{'val_accuracy': 0.748}",
+       "t": "dict",
+       "items": [
+        "'val_accuracy': 0.748"
+       ],
+       "ref": 7
+      }
+     }
+    },
+    {
+     "func": "load_runs",
+     "vars": {}
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 17,
+   "kind": "return",
+   "value": "[]",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_customers": {
+       "r": "make_customers",
+       "t": "function"
+      },
+      "train_test_split": {
+       "r": "train_test_split",
+       "t": "function"
+      },
+      "y": {
+       "r": "[0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0…",
+       "t": "list",
+       "items": [
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "…"
+       ],
+       "ref": 1
+      },
+      "y_train": {
+       "r": "[0, 1, 0, 0, 0, 0, 0, 1, 0, 1, 0, 1, 1, 0, 0, 0, 0, 0, 0, 1…",
+       "t": "list",
+       "items": [
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "0",
+        "1",
+        "0",
+        "1",
+        "…"
+       ],
+       "ref": 2
+      },
+      "y_rest": {
+       "r": "[0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0, 0, 1, 0, 0…",
+       "t": "list",
+       "items": [
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "…"
+       ],
+       "ref": 3
+      },
+      "y_val": {
+       "r": "[0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 1, 0, 0, 0, 0, 0…",
+       "t": "list",
+       "items": [
+        "0",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "…"
+       ],
+       "ref": 4
+      },
+      "y_test": {
+       "r": "[0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 0, 0, 0, 0, 1, 0, 0, 0…",
+       "t": "list",
+       "items": [
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "1",
+        "1",
+        "…"
+       ],
+       "ref": 5
+      },
+      "Path": {
+       "r": "Path",
+       "t": "class"
+      },
+      "LOG": {
+       "r": "Path('runs.jsonl')",
+       "t": "WindowsPath"
+      },
+      "log_run": {
+       "r": "log_run",
+       "t": "function"
+      },
+      "load_runs": {
+       "r": "load_runs",
+       "t": "function"
+      },
+      "stays": {
+       "r": "0.7483333333333333",
+       "t": "float"
+      }
+     }
+    },
+    {
+     "func": "log_run",
+     "vars": {
+      "params": {
+       "r": "{'model': 'baseline'}",
+       "t": "dict",
+       "items": [
+        "'model': 'baseline'"
+       ],
+       "ref": 6
+      },
+      "metrics": {
+       "r": "{'val_accuracy': 0.748}",
+       "t": "dict",
+       "items": [
+        "'val_accuracy': 0.748"
+       ],
+       "ref": 7
+      },
+      "run_id": {
+       "r": "1",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 9,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_customers": {
+       "r": "make_customers",
+       "t": "function"
+      },
+      "train_test_split": {
+       "r": "train_test_split",
+       "t": "function"
+      },
+      "y": {
+       "r": "[0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0…",
+       "t": "list",
+       "items": [
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "…"
+       ],
+       "ref": 1
+      },
+      "y_train": {
+       "r": "[0, 1, 0, 0, 0, 0, 0, 1, 0, 1, 0, 1, 1, 0, 0, 0, 0, 0, 0, 1…",
+       "t": "list",
+       "items": [
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "0",
+        "1",
+        "0",
+        "1",
+        "…"
+       ],
+       "ref": 2
+      },
+      "y_rest": {
+       "r": "[0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0, 0, 1, 0, 0…",
+       "t": "list",
+       "items": [
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "…"
+       ],
+       "ref": 3
+      },
+      "y_val": {
+       "r": "[0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 1, 0, 0, 0, 0, 0…",
+       "t": "list",
+       "items": [
+        "0",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "…"
+       ],
+       "ref": 4
+      },
+      "y_test": {
+       "r": "[0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 0, 0, 0, 0, 1, 0, 0, 0…",
+       "t": "list",
+       "items": [
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "1",
+        "1",
+        "…"
+       ],
+       "ref": 5
+      },
+      "Path": {
+       "r": "Path",
+       "t": "class"
+      },
+      "LOG": {
+       "r": "Path('runs.jsonl')",
+       "t": "WindowsPath"
+      },
+      "log_run": {
+       "r": "log_run",
+       "t": "function"
+      },
+      "load_runs": {
+       "r": "load_runs",
+       "t": "function"
+      },
+      "stays": {
+       "r": "0.7483333333333333",
+       "t": "float"
+      }
+     }
+    },
+    {
+     "func": "log_run",
+     "vars": {
+      "params": {
+       "r": "{'model': 'baseline'}",
+       "t": "dict",
+       "items": [
+        "'model': 'baseline'"
+       ],
+       "ref": 6
+      },
+      "metrics": {
+       "r": "{'val_accuracy': 0.748}",
+       "t": "dict",
+       "items": [
+        "'val_accuracy': 0.748"
+       ],
+       "ref": 7
+      },
+      "run_id": {
+       "r": "1",
+       "t": "int"
+      },
+      "record": {
+       "r": "{'run': 1, 'params': {'model': 'baseline'}, 'metrics': {'va…",
+       "t": "dict",
+       "items": [
+        "'run': 1",
+        "'params': {'model': 'baseline'}",
+        "'metrics': {'val_accuracy': 0.748}"
+       ],
+       "ref": 9
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 10,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_customers": {
+       "r": "make_customers",
+       "t": "function"
+      },
+      "train_test_split": {
+       "r": "train_test_split",
+       "t": "function"
+      },
+      "y": {
+       "r": "[0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0…",
+       "t": "list",
+       "items": [
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "…"
+       ],
+       "ref": 1
+      },
+      "y_train": {
+       "r": "[0, 1, 0, 0, 0, 0, 0, 1, 0, 1, 0, 1, 1, 0, 0, 0, 0, 0, 0, 1…",
+       "t": "list",
+       "items": [
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "0",
+        "1",
+        "0",
+        "1",
+        "…"
+       ],
+       "ref": 2
+      },
+      "y_rest": {
+       "r": "[0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0, 0, 1, 0, 0…",
+       "t": "list",
+       "items": [
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "…"
+       ],
+       "ref": 3
+      },
+      "y_val": {
+       "r": "[0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 1, 0, 0, 0, 0, 0…",
+       "t": "list",
+       "items": [
+        "0",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "…"
+       ],
+       "ref": 4
+      },
+      "y_test": {
+       "r": "[0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 0, 0, 0, 0, 1, 0, 0, 0…",
+       "t": "list",
+       "items": [
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "1",
+        "1",
+        "…"
+       ],
+       "ref": 5
+      },
+      "Path": {
+       "r": "Path",
+       "t": "class"
+      },
+      "LOG": {
+       "r": "Path('runs.jsonl')",
+       "t": "WindowsPath"
+      },
+      "log_run": {
+       "r": "log_run",
+       "t": "function"
+      },
+      "load_runs": {
+       "r": "load_runs",
+       "t": "function"
+      },
+      "stays": {
+       "r": "0.7483333333333333",
+       "t": "float"
+      }
+     }
+    },
+    {
+     "func": "log_run",
+     "vars": {
+      "params": {
+       "r": "{'model': 'baseline'}",
+       "t": "dict",
+       "items": [
+        "'model': 'baseline'"
+       ],
+       "ref": 6
+      },
+      "metrics": {
+       "r": "{'val_accuracy': 0.748}",
+       "t": "dict",
+       "items": [
+        "'val_accuracy': 0.748"
+       ],
+       "ref": 7
+      },
+      "run_id": {
+       "r": "1",
+       "t": "int"
+      },
+      "record": {
+       "r": "{'run': 1, 'params': {'model': 'baseline'}, 'metrics': {'va…",
+       "t": "dict",
+       "items": [
+        "'run': 1",
+        "'params': {'model': 'baseline'}",
+        "'metrics': {'val_accuracy': 0.748}"
+       ],
+       "ref": 9
+      },
+      "f": {
+       "r": "TextIOWrapper('runs.jsonl')",
+       "t": "TextIOWrapper"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 11,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_customers": {
+       "r": "make_customers",
+       "t": "function"
+      },
+      "train_test_split": {
+       "r": "train_test_split",
+       "t": "function"
+      },
+      "y": {
+       "r": "[0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0…",
+       "t": "list",
+       "items": [
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "…"
+       ],
+       "ref": 1
+      },
+      "y_train": {
+       "r": "[0, 1, 0, 0, 0, 0, 0, 1, 0, 1, 0, 1, 1, 0, 0, 0, 0, 0, 0, 1…",
+       "t": "list",
+       "items": [
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "0",
+        "1",
+        "0",
+        "1",
+        "…"
+       ],
+       "ref": 2
+      },
+      "y_rest": {
+       "r": "[0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0, 0, 1, 0, 0…",
+       "t": "list",
+       "items": [
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "…"
+       ],
+       "ref": 3
+      },
+      "y_val": {
+       "r": "[0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 1, 0, 0, 0, 0, 0…",
+       "t": "list",
+       "items": [
+        "0",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "…"
+       ],
+       "ref": 4
+      },
+      "y_test": {
+       "r": "[0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 0, 0, 0, 0, 1, 0, 0, 0…",
+       "t": "list",
+       "items": [
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "1",
+        "1",
+        "…"
+       ],
+       "ref": 5
+      },
+      "Path": {
+       "r": "Path",
+       "t": "class"
+      },
+      "LOG": {
+       "r": "Path('runs.jsonl')",
+       "t": "WindowsPath"
+      },
+      "log_run": {
+       "r": "log_run",
+       "t": "function"
+      },
+      "load_runs": {
+       "r": "load_runs",
+       "t": "function"
+      },
+      "stays": {
+       "r": "0.7483333333333333",
+       "t": "float"
+      }
+     }
+    },
+    {
+     "func": "log_run",
+     "vars": {
+      "params": {
+       "r": "{'model': 'baseline'}",
+       "t": "dict",
+       "items": [
+        "'model': 'baseline'"
+       ],
+       "ref": 6
+      },
+      "metrics": {
+       "r": "{'val_accuracy': 0.748}",
+       "t": "dict",
+       "items": [
+        "'val_accuracy': 0.748"
+       ],
+       "ref": 7
+      },
+      "run_id": {
+       "r": "1",
+       "t": "int"
+      },
+      "record": {
+       "r": "{'run': 1, 'params': {'model': 'baseline'}, 'metrics': {'va…",
+       "t": "dict",
+       "items": [
+        "'run': 1",
+        "'params': {'model': 'baseline'}",
+        "'metrics': {'val_accuracy': 0.748}"
+       ],
+       "ref": 9
+      },
+      "f": {
+       "r": "TextIOWrapper('runs.jsonl')",
+       "t": "TextIOWrapper"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 10,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_customers": {
+       "r": "make_customers",
+       "t": "function"
+      },
+      "train_test_split": {
+       "r": "train_test_split",
+       "t": "function"
+      },
+      "y": {
+       "r": "[0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0…",
+       "t": "list",
+       "items": [
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "…"
+       ],
+       "ref": 1
+      },
+      "y_train": {
+       "r": "[0, 1, 0, 0, 0, 0, 0, 1, 0, 1, 0, 1, 1, 0, 0, 0, 0, 0, 0, 1…",
+       "t": "list",
+       "items": [
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "0",
+        "1",
+        "0",
+        "1",
+        "…"
+       ],
+       "ref": 2
+      },
+      "y_rest": {
+       "r": "[0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0, 0, 1, 0, 0…",
+       "t": "list",
+       "items": [
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "…"
+       ],
+       "ref": 3
+      },
+      "y_val": {
+       "r": "[0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 1, 0, 0, 0, 0, 0…",
+       "t": "list",
+       "items": [
+        "0",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "…"
+       ],
+       "ref": 4
+      },
+      "y_test": {
+       "r": "[0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 0, 0, 0, 0, 1, 0, 0, 0…",
+       "t": "list",
+       "items": [
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "1",
+        "1",
+        "…"
+       ],
+       "ref": 5
+      },
+      "Path": {
+       "r": "Path",
+       "t": "class"
+      },
+      "LOG": {
+       "r": "Path('runs.jsonl')",
+       "t": "WindowsPath"
+      },
+      "log_run": {
+       "r": "log_run",
+       "t": "function"
+      },
+      "load_runs": {
+       "r": "load_runs",
+       "t": "function"
+      },
+      "stays": {
+       "r": "0.7483333333333333",
+       "t": "float"
+      }
+     }
+    },
+    {
+     "func": "log_run",
+     "vars": {
+      "params": {
+       "r": "{'model': 'baseline'}",
+       "t": "dict",
+       "items": [
+        "'model': 'baseline'"
+       ],
+       "ref": 6
+      },
+      "metrics": {
+       "r": "{'val_accuracy': 0.748}",
+       "t": "dict",
+       "items": [
+        "'val_accuracy': 0.748"
+       ],
+       "ref": 7
+      },
+      "run_id": {
+       "r": "1",
+       "t": "int"
+      },
+      "record": {
+       "r": "{'run': 1, 'params': {'model': 'baseline'}, 'metrics': {'va…",
+       "t": "dict",
+       "items": [
+        "'run': 1",
+        "'params': {'model': 'baseline'}",
+        "'metrics': {'val_accuracy': 0.748}"
+       ],
+       "ref": 9
+      },
+      "f": {
+       "r": "TextIOWrapper('runs.jsonl')",
+       "t": "TextIOWrapper"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 12,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_customers": {
+       "r": "make_customers",
+       "t": "function"
+      },
+      "train_test_split": {
+       "r": "train_test_split",
+       "t": "function"
+      },
+      "y": {
+       "r": "[0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0…",
+       "t": "list",
+       "items": [
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "…"
+       ],
+       "ref": 1
+      },
+      "y_train": {
+       "r": "[0, 1, 0, 0, 0, 0, 0, 1, 0, 1, 0, 1, 1, 0, 0, 0, 0, 0, 0, 1…",
+       "t": "list",
+       "items": [
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "0",
+        "1",
+        "0",
+        "1",
+        "…"
+       ],
+       "ref": 2
+      },
+      "y_rest": {
+       "r": "[0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0, 0, 1, 0, 0…",
+       "t": "list",
+       "items": [
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "…"
+       ],
+       "ref": 3
+      },
+      "y_val": {
+       "r": "[0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 1, 0, 0, 0, 0, 0…",
+       "t": "list",
+       "items": [
+        "0",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "…"
+       ],
+       "ref": 4
+      },
+      "y_test": {
+       "r": "[0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 0, 0, 0, 0, 1, 0, 0, 0…",
+       "t": "list",
+       "items": [
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "1",
+        "1",
+        "…"
+       ],
+       "ref": 5
+      },
+      "Path": {
+       "r": "Path",
+       "t": "class"
+      },
+      "LOG": {
+       "r": "Path('runs.jsonl')",
+       "t": "WindowsPath"
+      },
+      "log_run": {
+       "r": "log_run",
+       "t": "function"
+      },
+      "load_runs": {
+       "r": "load_runs",
+       "t": "function"
+      },
+      "stays": {
+       "r": "0.7483333333333333",
+       "t": "float"
+      }
+     }
+    },
+    {
+     "func": "log_run",
+     "vars": {
+      "params": {
+       "r": "{'model': 'baseline'}",
+       "t": "dict",
+       "items": [
+        "'model': 'baseline'"
+       ],
+       "ref": 6
+      },
+      "metrics": {
+       "r": "{'val_accuracy': 0.748}",
+       "t": "dict",
+       "items": [
+        "'val_accuracy': 0.748"
+       ],
+       "ref": 7
+      },
+      "run_id": {
+       "r": "1",
+       "t": "int"
+      },
+      "record": {
+       "r": "{'run': 1, 'params': {'model': 'baseline'}, 'metrics': {'va…",
+       "t": "dict",
+       "items": [
+        "'run': 1",
+        "'params': {'model': 'baseline'}",
+        "'metrics': {'val_accuracy': 0.748}"
+       ],
+       "ref": 9
+      },
+      "f": {
+       "r": "TextIOWrapper('runs.jsonl')",
+       "t": "TextIOWrapper"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 12,
+   "kind": "return",
+   "value": "1",
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_customers": {
+       "r": "make_customers",
+       "t": "function"
+      },
+      "train_test_split": {
+       "r": "train_test_split",
+       "t": "function"
+      },
+      "y": {
+       "r": "[0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0…",
+       "t": "list",
+       "items": [
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "…"
+       ],
+       "ref": 1
+      },
+      "y_train": {
+       "r": "[0, 1, 0, 0, 0, 0, 0, 1, 0, 1, 0, 1, 1, 0, 0, 0, 0, 0, 0, 1…",
+       "t": "list",
+       "items": [
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "0",
+        "1",
+        "0",
+        "1",
+        "…"
+       ],
+       "ref": 2
+      },
+      "y_rest": {
+       "r": "[0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0, 0, 1, 0, 0…",
+       "t": "list",
+       "items": [
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "…"
+       ],
+       "ref": 3
+      },
+      "y_val": {
+       "r": "[0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 1, 0, 0, 0, 0, 0…",
+       "t": "list",
+       "items": [
+        "0",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "…"
+       ],
+       "ref": 4
+      },
+      "y_test": {
+       "r": "[0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 0, 0, 0, 0, 1, 0, 0, 0…",
+       "t": "list",
+       "items": [
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "1",
+        "1",
+        "…"
+       ],
+       "ref": 5
+      },
+      "Path": {
+       "r": "Path",
+       "t": "class"
+      },
+      "LOG": {
+       "r": "Path('runs.jsonl')",
+       "t": "WindowsPath"
+      },
+      "log_run": {
+       "r": "log_run",
+       "t": "function"
+      },
+      "load_runs": {
+       "r": "load_runs",
+       "t": "function"
+      },
+      "stays": {
+       "r": "0.7483333333333333",
+       "t": "float"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 24,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_customers": {
+       "r": "make_customers",
+       "t": "function"
+      },
+      "train_test_split": {
+       "r": "train_test_split",
+       "t": "function"
+      },
+      "y": {
+       "r": "[0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0…",
+       "t": "list",
+       "items": [
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "…"
+       ],
+       "ref": 1
+      },
+      "y_train": {
+       "r": "[0, 1, 0, 0, 0, 0, 0, 1, 0, 1, 0, 1, 1, 0, 0, 0, 0, 0, 0, 1…",
+       "t": "list",
+       "items": [
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "0",
+        "1",
+        "0",
+        "1",
+        "…"
+       ],
+       "ref": 2
+      },
+      "y_rest": {
+       "r": "[0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0, 0, 1, 0, 0…",
+       "t": "list",
+       "items": [
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "…"
+       ],
+       "ref": 3
+      },
+      "y_val": {
+       "r": "[0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 1, 0, 0, 0, 0, 0…",
+       "t": "list",
+       "items": [
+        "0",
+        "0",
+        "0",
+        "1",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "…"
+       ],
+       "ref": 4
+      },
+      "y_test": {
+       "r": "[0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 0, 0, 0, 0, 1, 0, 0, 0…",
+       "t": "list",
+       "items": [
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "0",
+        "1",
+        "1",
+        "1",
+        "…"
+       ],
+       "ref": 5
+      },
+      "Path": {
+       "r": "Path",
+       "t": "class"
+      },
+      "LOG": {
+       "r": "Path('runs.jsonl')",
+       "t": "WindowsPath"
+      },
+      "log_run": {
+       "r": "log_run",
+       "t": "function"
+      },
+      "load_runs": {
+       "r": "load_runs",
+       "t": "function"
+      },
+      "stays": {
+       "r": "0.7483333333333333",
+       "t": "float"
+      }
+     }
+    }
+   ],
+   "out": "{\"run\": 1, \"params\": {\"model\": \"baseline\"}, \"metrics\": {\"val_accuracy\": 0.748}}\n\n"
+  }
+ ],
+ "base": [
+  {
+   "func": "",
+   "vars": {
+    "make_customers": {
+     "r": "make_customers",
+     "t": "function"
+    },
+    "train_test_split": {
+     "r": "train_test_split",
+     "t": "function"
+    },
+    "y": {
+     "r": "[0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0…",
+     "t": "list",
+     "items": [
+      "0",
+      "0",
+      "0",
+      "0",
+      "1",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "…"
+     ],
+     "ref": 1
+    },
+    "y_train": {
+     "r": "[0, 1, 0, 0, 0, 0, 0, 1, 0, 1, 0, 1, 1, 0, 0, 0, 0, 0, 0, 1…",
+     "t": "list",
+     "items": [
+      "0",
+      "1",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "1",
+      "0",
+      "1",
+      "0",
+      "1",
+      "…"
+     ],
+     "ref": 2
+    },
+    "y_rest": {
+     "r": "[0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0, 0, 1, 0, 0…",
+     "t": "list",
+     "items": [
+      "0",
+      "0",
+      "1",
+      "0",
+      "0",
+      "1",
+      "0",
+      "0",
+      "1",
+      "0",
+      "0",
+      "0",
+      "…"
+     ],
+     "ref": 3
+    },
+    "y_val": {
+     "r": "[0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 1, 0, 1, 0, 0, 0, 0, 0…",
+     "t": "list",
+     "items": [
+      "0",
+      "0",
+      "0",
+      "1",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "1",
+      "…"
+     ],
+     "ref": 4
+    },
+    "y_test": {
+     "r": "[0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 0, 0, 0, 0, 1, 0, 0, 0…",
+     "t": "list",
+     "items": [
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "1",
+      "1",
+      "1",
+      "…"
+     ],
+     "ref": 5
+    }
+   }
+  }
+ ]
+}

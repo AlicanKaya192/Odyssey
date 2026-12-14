@@ -233,6 +233,10 @@ print("for training, as of 2026-02-15:", store.offline("C7", "2026-02-15"))
 print("for serving, now:", store.online("C7"))
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: ozellik-deposu -->
+
 ```text
 for training, as of 2026-02-15: {'support_calls': 1, 'usage_hours': 28.0}
 for serving, now: {'support_calls': 4, 'usage_hours': 9.0}

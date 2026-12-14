@@ -225,6 +225,10 @@ for alias, version in entry["history"]:
     print(f"{alias} -> version {version}")
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: geri-alma -->
+
 ```text
 production is version 1
 production -> version 1

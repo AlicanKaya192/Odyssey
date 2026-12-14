@@ -35,6 +35,10 @@ print("reference usage:", round(sum(column(reference, "usage_hours")) / 2000, 1)
 print("month 3 usage:", round(sum(column(month_rows(3), "usage_hours")) / 1000, 1))
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: kullanim-ortalamasi -->
+
 ```text
 reference usage: 32.2
 month 3 usage: 27.5

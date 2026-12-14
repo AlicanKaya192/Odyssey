@@ -125,6 +125,10 @@ for problem in audit(release):
     print(problem)
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: yayin-denetimi -->
+
 ```text
 no fixed seed: training can't be repeated
 no data digest: the data can't be traced

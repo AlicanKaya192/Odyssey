@@ -237,6 +237,10 @@ print("for training, as of 2026-02-15:", store.offline("C7", "2026-02-15"))
 print("for serving, now:", store.online("C7"))
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: ozellik-deposu -->
+
 ```text
 for training, as of 2026-02-15: {'support_calls': 1, 'usage_hours': 28.0}
 for serving, now: {'support_calls': 4, 'usage_hours': 9.0}

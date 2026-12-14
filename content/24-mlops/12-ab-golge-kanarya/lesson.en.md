@@ -64,6 +64,10 @@ scores = [round(accuracy(model, today), 3) for model in (old, new)]
 print("later, with labels:", scores)
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: golge-modu -->
+
 ```text
 different answers: 298
 churn share: 0.586 vs 0.456

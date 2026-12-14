@@ -88,6 +88,10 @@ for threshold in [0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7]:
     print(f"{threshold}: {offers:>3} offers, profit {total:>5}, accuracy {score}")
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: esik-ve-kar -->
+
 ```text
 0.1: 651 offers, profit  1803, accuracy 0.614
 0.2: 474 offers, profit  2166, accuracy 0.733

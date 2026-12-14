@@ -1,0 +1,1961 @@
+{
+ "code": [
+  "window = make_customers(500, seed=7, month=4) + make_customers(500, seed=7, month=5)",
+  "recent = fit(window)",
+  "old_w = first.named_steps[\"logisticregression\"].coef_[0]",
+  "new_w = recent.named_steps[\"logisticregression\"].coef_[0]",
+  "for name, a, b in zip(NAMES, old_w, new_w):",
+  "    print(f\"{name:14} {a:6.2f} {b:6.2f}\")"
+ ],
+ "setup": [
+  "import math, random",
+  "def make_customers(n, seed=7, month=0):",
+  "    rng, shift, rows = random.Random(f\"{seed}-{month}\"), min(month, 6) / 6, []",
+  "    fee_w, calls_w = (0.04, 0.9) if month < 4 else (0.15, 0.1)",
+  "    for i in range(n):",
+  "        plan = \"pro\" if rng.random() < 0.4 else \"basic\"",
+  "        row = {\"id\": f\"C{month:02d}-{i + 1:05d}\", \"tenure\": rng.randint(1, 72),",
+  "               \"monthly_fee\": round(max(5.0, rng.gauss((45.0 if plan == \"pro\" else 20.0) + 6 * shift, 4)), 2),",
+  "               \"support_calls\": min(10, int(rng.expovariate(1 / (1.2 + shift)))),",
+  "               \"usage_hours\": round(max(0.0, rng.gauss(32 - 10 * shift, 9)), 1), \"plan\": plan}",
+  "        score = (0.3 - 0.06 * row[\"tenure\"] + fee_w * (row[\"monthly_fee\"] - 30)",
+  "                 + calls_w * row[\"support_calls\"] - 0.09 * (row[\"usage_hours\"] - 30))",
+  "        row[\"churned\"] = 1 if rng.random() < 1 / (1 + math.exp(-score)) else 0",
+  "        rows.append(row)",
+  "    return rows",
+  "from sklearn.linear_model import LogisticRegression",
+  "from sklearn.pipeline import make_pipeline",
+  "from sklearn.preprocessing import StandardScaler",
+  "NUMERIC = [\"tenure\", \"monthly_fee\", \"support_calls\", \"usage_hours\"]",
+  "NAMES = NUMERIC + [\"is_pro\"]",
+  "def features(r): return [r[c] for c in NUMERIC] + [1 if r[\"plan\"] == \"pro\" else 0]",
+  "def fit(rows):",
+  "    model = make_pipeline(StandardScaler(), LogisticRegression())",
+  "    return model.fit([features(r) for r in rows], [r[\"churned\"] for r in rows])",
+  "first = fit(make_customers(2000))"
+ ],
+ "notes": [
+  {
+   "line": 1,
+   "what": {
+    "tr": "4. ve 5. ayın müşterileri birleştirilir: 1000 müşterilik `window` (son pencere).",
+    "en": "The customers of months 4 and 5 are combined: `window` (the latest window) with 1000 customers."
+   },
+   "why": {
+    "tr": "Son pencere, dünyanın bugünkü hâlini yansıtan en yeni veridir. `first` (2000 müşteriyle, ilk ayda eğitilen model), `fit` ve `features` dersin önceki bloklarından hazır.",
+    "en": "The latest window is the newest data, showing the world as it is today. `first` (the model trained on 2000 customers at the start), `fit` and `features` are ready from the lesson's earlier blocks."
+   }
+  },
+  {
+   "line": 2,
+   "what": {
+    "tr": "`fit(window)` yeni bir model eğitir: `recent`.",
+    "en": "`fit(window)` trains a new model: `recent`."
+   },
+   "why": {
+    "tr": "Model aynı türde, yalnızca eğitim verisi yeni; iki modelin farkı verinin farkından gelir.",
+    "en": "It is the same kind of model, only the training data is new; any difference between the two models comes from the data."
+   }
+  },
+  {
+   "line": 3,
+   "what": {
+    "tr": "Eski modelin ağırlıkları `old_w` olur: her özellik için bir sayı.",
+    "en": "The weights of the old model become `old_w`: one number per feature."
+   },
+   "why": {
+    "tr": "Ağırlık, bir özelliğin tahmini ne kadar ve hangi yöne ittiğini söyler. Artı ise ayrılma ihtimalini artırır, eksi ise azaltır.",
+    "en": "A weight says how strongly and in which direction a feature pushes the prediction. Plus raises the chance of leaving, minus lowers it."
+   }
+  },
+  {
+   "line": 4,
+   "what": {
+    "tr": "Yeni modelin ağırlıkları `new_w` olur.",
+    "en": "The weights of the new model become `new_w`."
+   },
+   "why": {
+    "tr": "Özellikler `StandardScaler` ile aynı ölçeğe getirildiği için iki ağırlık birbiriyle karşılaştırılabilir.",
+    "en": "Because the features are brought to the same scale by `StandardScaler`, the weights can be compared with each other."
+   }
+  },
+  {
+   "line": 5,
+   "what": {
+    "tr": "`zip` beş özelliğin adını ve iki ağırlığını birlikte verir; ilk satır `tenure` (müşterinin kaç aydır abone olduğu).",
+    "en": "`zip` hands out each feature's name with its two weights; the first is `tenure` (how many months the customer has been subscribed)."
+   }
+  },
+  {
+   "line": 6,
+   "what": {
+    "tr": "`tenure` için iki ağırlık da yaklaşık -1,3: abonelik süresi uzadıkça ayrılma azalır, bu hiç değişmemiş.",
+    "en": "For `tenure` both weights are about -1.3: the longer the subscription, the less leaving, and that has not changed."
+   }
+  },
+  {
+   "line": 5,
+   "what": {
+    "tr": "Sıradaki özellik `monthly_fee` (aylık ücret).",
+    "en": "The next feature is `monthly_fee`."
+   }
+  },
+  {
+   "line": 6,
+   "what": {
+    "tr": "`monthly_fee` ağırlığı 0,87'den 1,89'a çıkmış.",
+    "en": "The weight of `monthly_fee` went from 0.87 to 1.89."
+   },
+   "why": {
+    "tr": "Yeni modelde ücret, ayrılmayı iki katından fazla artıran bir etken: insanların ayrılma nedeni fiyata kaymış.",
+    "en": "In the new model the fee pushes leaving up more than twice as strongly: the reason people leave has moved toward price."
+   },
+   "ask": {
+    "type": "out",
+    "choices": [
+     "monthly_fee      0.87   0.20",
+     "monthly_fee      0.87   1.89",
+     "monthly_fee      0.87   0.87"
+    ],
+    "q": {
+     "tr": "4. aydan sonra insanlar daha çok ücret yüzünden ayrılıyor. Yeni ağırlık eskisine göre ne olur?",
+     "en": "From month 4 on, people leave more because of the fee. How does the new weight compare with the old one?"
+    },
+    "explain": {
+     "tr": "Fiyat daha belirleyici olunca ağırlık büyür: 0,87'den 1,89'a çıkar. Bu, ilişkinin kendisinin değiştiğini gösterir.",
+     "en": "When price matters more, the weight grows: from 0.87 to 1.89. This shows that the relationship itself changed."
+    }
+   }
+  },
+  {
+   "line": 5,
+   "what": {
+    "tr": "Sıradaki özellik `support_calls` (destek araması sayısı).",
+    "en": "The next feature is `support_calls` (the number of support calls)."
+   }
+  },
+  {
+   "line": 6,
+   "what": {
+    "tr": "`support_calls` ağırlığı 1,02'den 0,24'e inmiş.",
+    "en": "The weight of `support_calls` went from 1.02 to 0.24."
+   },
+   "why": {
+    "tr": "Eski model \"çok arayan gidiyor\" diye öğrenmişti. Yeni dünyada arama neredeyse hiçbir şey anlatmıyor; eski model bu yüzden yanılıyor.",
+    "en": "The old model had learned \"customers who call a lot leave\". In the new world a call says almost nothing, which is why the old model is wrong."
+   },
+   "ask": {
+    "type": "out",
+    "choices": [
+     "support_calls    1.02   1.80",
+     "support_calls    1.02   0.24",
+     "support_calls    1.02   1.02"
+    ],
+    "q": {
+     "tr": "Aramalar artık ayrılmayı eskisi kadar açıklamıyor. Yeni ağırlık eskisine göre ne olur?",
+     "en": "Calls no longer explain leaving as well as before. How does the new weight compare with the old one?"
+    },
+    "explain": {
+     "tr": "Etkisi azalan özelliğin ağırlığı küçülür: 1,02'den 0,24'e düşer.",
+     "en": "A feature that matters less gets a smaller weight: it drops from 1.02 to 0.24."
+    }
+   }
+  },
+  {
+   "line": 5,
+   "what": {
+    "tr": "Sıradaki özellik `usage_hours` (aylık kullanım saati).",
+    "en": "The next feature is `usage_hours` (monthly hours of use)."
+   }
+  },
+  {
+   "line": 6,
+   "what": {
+    "tr": "`usage_hours` için ağırlık yaklaşık aynı: -0,70 ve -0,62.",
+    "en": "For `usage_hours` the weight is about the same: -0.70 and -0.62."
+   },
+   "why": {
+    "tr": "Kullanım arttıkça ayrılma azalır; bu ilişki bozulmamış.",
+    "en": "The more someone uses the service, the less they leave; this relationship is intact."
+   }
+  },
+  {
+   "line": 5,
+   "what": {
+    "tr": "Son özellik `is_pro` (paket `pro` ise 1).",
+    "en": "The last feature is `is_pro` (1 when the plan is `pro`)."
+   }
+  },
+  {
+   "line": 6,
+   "what": {
+    "tr": "`is_pro` ağırlığı -0,38'den -0,07'ye gelmiş; paketin etkisi neredeyse kaybolmuş.",
+    "en": "The weight of `is_pro` went from -0.38 to -0.07; the effect of the plan has almost vanished."
+   }
+  },
+  {
+   "line": 5,
+   "what": {
+    "tr": "Beş özellik bitti; döngü sona erer.",
+    "en": "All five features are done; the loop ends."
+   },
+   "why": {
+    "tr": "Değişen şey girdilerin dağılımı değil, girdi ile sonuç arasındaki ilişki. Buna kavram kayması (concept drift) denir.",
+    "en": "What changed is not the distribution of the inputs but the relationship between the inputs and the outcome. This is called concept drift."
+   }
+  }
+ ],
+ "steps": [
+  {
+   "line": 1,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_customers": {
+       "r": "make_customers",
+       "t": "function"
+      },
+      "LogisticRegression": {
+       "r": "LogisticRegression",
+       "t": "class"
+      },
+      "make_pipeline": {
+       "r": "make_pipeline",
+       "t": "function"
+      },
+      "StandardScaler": {
+       "r": "StandardScaler",
+       "t": "class"
+      },
+      "NUMERIC": {
+       "r": "['tenure', 'monthly_fee', 'support_calls', 'usage_hours']",
+       "t": "list",
+       "items": [
+        "'tenure'",
+        "'monthly_fee'",
+        "'support_calls'",
+        "'usage_hours'"
+       ],
+       "ref": 1
+      },
+      "NAMES": {
+       "r": "['tenure', 'monthly_fee', 'support_calls', 'usage_hours', '…",
+       "t": "list",
+       "items": [
+        "'tenure'",
+        "'monthly_fee'",
+        "'support_calls'",
+        "'usage_hours'",
+        "'is_pro'"
+       ],
+       "ref": 2
+      },
+      "features": {
+       "r": "features",
+       "t": "function"
+      },
+      "fit": {
+       "r": "fit",
+       "t": "function"
+      },
+      "first": {
+       "r": "Pipeline(steps=[('standardscaler', StandardScaler()), ('log…",
+       "t": "Pipeline"
+      },
+      "window": {
+       "r": "[{'id': 'C04-00001', 'tenure': 3, 'monthly_fee': 48.66, 'su…",
+       "t": "list",
+       "items": [
+        "{'id': 'C04-00001', 'tenure': 3, 'monthly_fee': 48.66, 'sup…",
+        "{'id': 'C04-00002', 'tenure': 65, 'monthly_fee': 16.83, 'su…",
+        "{'id': 'C04-00003', 'tenure': 13, 'monthly_fee': 32.92, 'su…",
+        "{'id': 'C04-00004', 'tenure': 11, 'monthly_fee': 28.02, 'su…",
+        "{'id': 'C04-00005', 'tenure': 63, 'monthly_fee': 29.15, 'su…",
+        "{'id': 'C04-00006', 'tenure': 62, 'monthly_fee': 30.0, 'sup…",
+        "{'id': 'C04-00007', 'tenure': 48, 'monthly_fee': 25.63, 'su…",
+        "{'id': 'C04-00008', 'tenure': 30, 'monthly_fee': 35.68, 'su…",
+        "{'id': 'C04-00009', 'tenure': 36, 'monthly_fee': 47.63, 'su…",
+        "{'id': 'C04-00010', 'tenure': 37, 'monthly_fee': 30.16, 'su…",
+        "{'id': 'C04-00011', 'tenure': 27, 'monthly_fee': 23.05, 'su…",
+        "{'id': 'C04-00012', 'tenure': 57, 'monthly_fee': 47.86, 'su…",
+        "…"
+       ],
+       "ref": 3
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 2,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_customers": {
+       "r": "make_customers",
+       "t": "function"
+      },
+      "LogisticRegression": {
+       "r": "LogisticRegression",
+       "t": "class"
+      },
+      "make_pipeline": {
+       "r": "make_pipeline",
+       "t": "function"
+      },
+      "StandardScaler": {
+       "r": "StandardScaler",
+       "t": "class"
+      },
+      "NUMERIC": {
+       "r": "['tenure', 'monthly_fee', 'support_calls', 'usage_hours']",
+       "t": "list",
+       "items": [
+        "'tenure'",
+        "'monthly_fee'",
+        "'support_calls'",
+        "'usage_hours'"
+       ],
+       "ref": 1
+      },
+      "NAMES": {
+       "r": "['tenure', 'monthly_fee', 'support_calls', 'usage_hours', '…",
+       "t": "list",
+       "items": [
+        "'tenure'",
+        "'monthly_fee'",
+        "'support_calls'",
+        "'usage_hours'",
+        "'is_pro'"
+       ],
+       "ref": 2
+      },
+      "features": {
+       "r": "features",
+       "t": "function"
+      },
+      "fit": {
+       "r": "fit",
+       "t": "function"
+      },
+      "first": {
+       "r": "Pipeline(steps=[('standardscaler', StandardScaler()), ('log…",
+       "t": "Pipeline"
+      },
+      "window": {
+       "r": "[{'id': 'C04-00001', 'tenure': 3, 'monthly_fee': 48.66, 'su…",
+       "t": "list",
+       "items": [
+        "{'id': 'C04-00001', 'tenure': 3, 'monthly_fee': 48.66, 'sup…",
+        "{'id': 'C04-00002', 'tenure': 65, 'monthly_fee': 16.83, 'su…",
+        "{'id': 'C04-00003', 'tenure': 13, 'monthly_fee': 32.92, 'su…",
+        "{'id': 'C04-00004', 'tenure': 11, 'monthly_fee': 28.02, 'su…",
+        "{'id': 'C04-00005', 'tenure': 63, 'monthly_fee': 29.15, 'su…",
+        "{'id': 'C04-00006', 'tenure': 62, 'monthly_fee': 30.0, 'sup…",
+        "{'id': 'C04-00007', 'tenure': 48, 'monthly_fee': 25.63, 'su…",
+        "{'id': 'C04-00008', 'tenure': 30, 'monthly_fee': 35.68, 'su…",
+        "{'id': 'C04-00009', 'tenure': 36, 'monthly_fee': 47.63, 'su…",
+        "{'id': 'C04-00010', 'tenure': 37, 'monthly_fee': 30.16, 'su…",
+        "{'id': 'C04-00011', 'tenure': 27, 'monthly_fee': 23.05, 'su…",
+        "{'id': 'C04-00012', 'tenure': 57, 'monthly_fee': 47.86, 'su…",
+        "…"
+       ],
+       "ref": 3
+      },
+      "recent": {
+       "r": "Pipeline(steps=[('standardscaler', StandardScaler()), ('log…",
+       "t": "Pipeline"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 3,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_customers": {
+       "r": "make_customers",
+       "t": "function"
+      },
+      "LogisticRegression": {
+       "r": "LogisticRegression",
+       "t": "class"
+      },
+      "make_pipeline": {
+       "r": "make_pipeline",
+       "t": "function"
+      },
+      "StandardScaler": {
+       "r": "StandardScaler",
+       "t": "class"
+      },
+      "NUMERIC": {
+       "r": "['tenure', 'monthly_fee', 'support_calls', 'usage_hours']",
+       "t": "list",
+       "items": [
+        "'tenure'",
+        "'monthly_fee'",
+        "'support_calls'",
+        "'usage_hours'"
+       ],
+       "ref": 1
+      },
+      "NAMES": {
+       "r": "['tenure', 'monthly_fee', 'support_calls', 'usage_hours', '…",
+       "t": "list",
+       "items": [
+        "'tenure'",
+        "'monthly_fee'",
+        "'support_calls'",
+        "'usage_hours'",
+        "'is_pro'"
+       ],
+       "ref": 2
+      },
+      "features": {
+       "r": "features",
+       "t": "function"
+      },
+      "fit": {
+       "r": "fit",
+       "t": "function"
+      },
+      "first": {
+       "r": "Pipeline(steps=[('standardscaler', StandardScaler()), ('log…",
+       "t": "Pipeline"
+      },
+      "window": {
+       "r": "[{'id': 'C04-00001', 'tenure': 3, 'monthly_fee': 48.66, 'su…",
+       "t": "list",
+       "items": [
+        "{'id': 'C04-00001', 'tenure': 3, 'monthly_fee': 48.66, 'sup…",
+        "{'id': 'C04-00002', 'tenure': 65, 'monthly_fee': 16.83, 'su…",
+        "{'id': 'C04-00003', 'tenure': 13, 'monthly_fee': 32.92, 'su…",
+        "{'id': 'C04-00004', 'tenure': 11, 'monthly_fee': 28.02, 'su…",
+        "{'id': 'C04-00005', 'tenure': 63, 'monthly_fee': 29.15, 'su…",
+        "{'id': 'C04-00006', 'tenure': 62, 'monthly_fee': 30.0, 'sup…",
+        "{'id': 'C04-00007', 'tenure': 48, 'monthly_fee': 25.63, 'su…",
+        "{'id': 'C04-00008', 'tenure': 30, 'monthly_fee': 35.68, 'su…",
+        "{'id': 'C04-00009', 'tenure': 36, 'monthly_fee': 47.63, 'su…",
+        "{'id': 'C04-00010', 'tenure': 37, 'monthly_fee': 30.16, 'su…",
+        "{'id': 'C04-00011', 'tenure': 27, 'monthly_fee': 23.05, 'su…",
+        "{'id': 'C04-00012', 'tenure': 57, 'monthly_fee': 47.86, 'su…",
+        "…"
+       ],
+       "ref": 3
+      },
+      "recent": {
+       "r": "Pipeline(steps=[('standardscaler', StandardScaler()), ('log…",
+       "t": "Pipeline"
+      },
+      "old_w": {
+       "r": "array([-1.24976248, 0.86790899, 1.0168566 , -0.69905087, -0…",
+       "t": "ndarray",
+       "items": [
+        "-1.249762482056353",
+        "0.8679089927336504",
+        "1.0168565968933632",
+        "-0.6990508683883482",
+        "-0.38354536226631436"
+       ]
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 4,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_customers": {
+       "r": "make_customers",
+       "t": "function"
+      },
+      "LogisticRegression": {
+       "r": "LogisticRegression",
+       "t": "class"
+      },
+      "make_pipeline": {
+       "r": "make_pipeline",
+       "t": "function"
+      },
+      "StandardScaler": {
+       "r": "StandardScaler",
+       "t": "class"
+      },
+      "NUMERIC": {
+       "r": "['tenure', 'monthly_fee', 'support_calls', 'usage_hours']",
+       "t": "list",
+       "items": [
+        "'tenure'",
+        "'monthly_fee'",
+        "'support_calls'",
+        "'usage_hours'"
+       ],
+       "ref": 1
+      },
+      "NAMES": {
+       "r": "['tenure', 'monthly_fee', 'support_calls', 'usage_hours', '…",
+       "t": "list",
+       "items": [
+        "'tenure'",
+        "'monthly_fee'",
+        "'support_calls'",
+        "'usage_hours'",
+        "'is_pro'"
+       ],
+       "ref": 2
+      },
+      "features": {
+       "r": "features",
+       "t": "function"
+      },
+      "fit": {
+       "r": "fit",
+       "t": "function"
+      },
+      "first": {
+       "r": "Pipeline(steps=[('standardscaler', StandardScaler()), ('log…",
+       "t": "Pipeline"
+      },
+      "window": {
+       "r": "[{'id': 'C04-00001', 'tenure': 3, 'monthly_fee': 48.66, 'su…",
+       "t": "list",
+       "items": [
+        "{'id': 'C04-00001', 'tenure': 3, 'monthly_fee': 48.66, 'sup…",
+        "{'id': 'C04-00002', 'tenure': 65, 'monthly_fee': 16.83, 'su…",
+        "{'id': 'C04-00003', 'tenure': 13, 'monthly_fee': 32.92, 'su…",
+        "{'id': 'C04-00004', 'tenure': 11, 'monthly_fee': 28.02, 'su…",
+        "{'id': 'C04-00005', 'tenure': 63, 'monthly_fee': 29.15, 'su…",
+        "{'id': 'C04-00006', 'tenure': 62, 'monthly_fee': 30.0, 'sup…",
+        "{'id': 'C04-00007', 'tenure': 48, 'monthly_fee': 25.63, 'su…",
+        "{'id': 'C04-00008', 'tenure': 30, 'monthly_fee': 35.68, 'su…",
+        "{'id': 'C04-00009', 'tenure': 36, 'monthly_fee': 47.63, 'su…",
+        "{'id': 'C04-00010', 'tenure': 37, 'monthly_fee': 30.16, 'su…",
+        "{'id': 'C04-00011', 'tenure': 27, 'monthly_fee': 23.05, 'su…",
+        "{'id': 'C04-00012', 'tenure': 57, 'monthly_fee': 47.86, 'su…",
+        "…"
+       ],
+       "ref": 3
+      },
+      "recent": {
+       "r": "Pipeline(steps=[('standardscaler', StandardScaler()), ('log…",
+       "t": "Pipeline"
+      },
+      "old_w": {
+       "r": "array([-1.24976248, 0.86790899, 1.0168566 , -0.69905087, -0…",
+       "t": "ndarray",
+       "items": [
+        "-1.249762482056353",
+        "0.8679089927336504",
+        "1.0168565968933632",
+        "-0.6990508683883482",
+        "-0.38354536226631436"
+       ]
+      },
+      "new_w": {
+       "r": "array([-1.30543353, 1.89391626, 0.24400313, -0.62441 , -0.0…",
+       "t": "ndarray",
+       "items": [
+        "-1.3054335262647998",
+        "1.8939162550240567",
+        "0.24400313319599612",
+        "-0.6244099996225337",
+        "-0.07470803202408434"
+       ]
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 5,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_customers": {
+       "r": "make_customers",
+       "t": "function"
+      },
+      "LogisticRegression": {
+       "r": "LogisticRegression",
+       "t": "class"
+      },
+      "make_pipeline": {
+       "r": "make_pipeline",
+       "t": "function"
+      },
+      "StandardScaler": {
+       "r": "StandardScaler",
+       "t": "class"
+      },
+      "NUMERIC": {
+       "r": "['tenure', 'monthly_fee', 'support_calls', 'usage_hours']",
+       "t": "list",
+       "items": [
+        "'tenure'",
+        "'monthly_fee'",
+        "'support_calls'",
+        "'usage_hours'"
+       ],
+       "ref": 1
+      },
+      "NAMES": {
+       "r": "['tenure', 'monthly_fee', 'support_calls', 'usage_hours', '…",
+       "t": "list",
+       "items": [
+        "'tenure'",
+        "'monthly_fee'",
+        "'support_calls'",
+        "'usage_hours'",
+        "'is_pro'"
+       ],
+       "ref": 2
+      },
+      "features": {
+       "r": "features",
+       "t": "function"
+      },
+      "fit": {
+       "r": "fit",
+       "t": "function"
+      },
+      "first": {
+       "r": "Pipeline(steps=[('standardscaler', StandardScaler()), ('log…",
+       "t": "Pipeline"
+      },
+      "window": {
+       "r": "[{'id': 'C04-00001', 'tenure': 3, 'monthly_fee': 48.66, 'su…",
+       "t": "list",
+       "items": [
+        "{'id': 'C04-00001', 'tenure': 3, 'monthly_fee': 48.66, 'sup…",
+        "{'id': 'C04-00002', 'tenure': 65, 'monthly_fee': 16.83, 'su…",
+        "{'id': 'C04-00003', 'tenure': 13, 'monthly_fee': 32.92, 'su…",
+        "{'id': 'C04-00004', 'tenure': 11, 'monthly_fee': 28.02, 'su…",
+        "{'id': 'C04-00005', 'tenure': 63, 'monthly_fee': 29.15, 'su…",
+        "{'id': 'C04-00006', 'tenure': 62, 'monthly_fee': 30.0, 'sup…",
+        "{'id': 'C04-00007', 'tenure': 48, 'monthly_fee': 25.63, 'su…",
+        "{'id': 'C04-00008', 'tenure': 30, 'monthly_fee': 35.68, 'su…",
+        "{'id': 'C04-00009', 'tenure': 36, 'monthly_fee': 47.63, 'su…",
+        "{'id': 'C04-00010', 'tenure': 37, 'monthly_fee': 30.16, 'su…",
+        "{'id': 'C04-00011', 'tenure': 27, 'monthly_fee': 23.05, 'su…",
+        "{'id': 'C04-00012', 'tenure': 57, 'monthly_fee': 47.86, 'su…",
+        "…"
+       ],
+       "ref": 3
+      },
+      "recent": {
+       "r": "Pipeline(steps=[('standardscaler', StandardScaler()), ('log…",
+       "t": "Pipeline"
+      },
+      "old_w": {
+       "r": "array([-1.24976248, 0.86790899, 1.0168566 , -0.69905087, -0…",
+       "t": "ndarray",
+       "items": [
+        "-1.249762482056353",
+        "0.8679089927336504",
+        "1.0168565968933632",
+        "-0.6990508683883482",
+        "-0.38354536226631436"
+       ]
+      },
+      "new_w": {
+       "r": "array([-1.30543353, 1.89391626, 0.24400313, -0.62441 , -0.0…",
+       "t": "ndarray",
+       "items": [
+        "-1.3054335262647998",
+        "1.8939162550240567",
+        "0.24400313319599612",
+        "-0.6244099996225337",
+        "-0.07470803202408434"
+       ]
+      },
+      "name": {
+       "r": "'tenure'",
+       "t": "str"
+      },
+      "a": {
+       "r": "-1.249762482056353",
+       "t": "float64"
+      },
+      "b": {
+       "r": "-1.3054335262647998",
+       "t": "float64"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 6,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_customers": {
+       "r": "make_customers",
+       "t": "function"
+      },
+      "LogisticRegression": {
+       "r": "LogisticRegression",
+       "t": "class"
+      },
+      "make_pipeline": {
+       "r": "make_pipeline",
+       "t": "function"
+      },
+      "StandardScaler": {
+       "r": "StandardScaler",
+       "t": "class"
+      },
+      "NUMERIC": {
+       "r": "['tenure', 'monthly_fee', 'support_calls', 'usage_hours']",
+       "t": "list",
+       "items": [
+        "'tenure'",
+        "'monthly_fee'",
+        "'support_calls'",
+        "'usage_hours'"
+       ],
+       "ref": 1
+      },
+      "NAMES": {
+       "r": "['tenure', 'monthly_fee', 'support_calls', 'usage_hours', '…",
+       "t": "list",
+       "items": [
+        "'tenure'",
+        "'monthly_fee'",
+        "'support_calls'",
+        "'usage_hours'",
+        "'is_pro'"
+       ],
+       "ref": 2
+      },
+      "features": {
+       "r": "features",
+       "t": "function"
+      },
+      "fit": {
+       "r": "fit",
+       "t": "function"
+      },
+      "first": {
+       "r": "Pipeline(steps=[('standardscaler', StandardScaler()), ('log…",
+       "t": "Pipeline"
+      },
+      "window": {
+       "r": "[{'id': 'C04-00001', 'tenure': 3, 'monthly_fee': 48.66, 'su…",
+       "t": "list",
+       "items": [
+        "{'id': 'C04-00001', 'tenure': 3, 'monthly_fee': 48.66, 'sup…",
+        "{'id': 'C04-00002', 'tenure': 65, 'monthly_fee': 16.83, 'su…",
+        "{'id': 'C04-00003', 'tenure': 13, 'monthly_fee': 32.92, 'su…",
+        "{'id': 'C04-00004', 'tenure': 11, 'monthly_fee': 28.02, 'su…",
+        "{'id': 'C04-00005', 'tenure': 63, 'monthly_fee': 29.15, 'su…",
+        "{'id': 'C04-00006', 'tenure': 62, 'monthly_fee': 30.0, 'sup…",
+        "{'id': 'C04-00007', 'tenure': 48, 'monthly_fee': 25.63, 'su…",
+        "{'id': 'C04-00008', 'tenure': 30, 'monthly_fee': 35.68, 'su…",
+        "{'id': 'C04-00009', 'tenure': 36, 'monthly_fee': 47.63, 'su…",
+        "{'id': 'C04-00010', 'tenure': 37, 'monthly_fee': 30.16, 'su…",
+        "{'id': 'C04-00011', 'tenure': 27, 'monthly_fee': 23.05, 'su…",
+        "{'id': 'C04-00012', 'tenure': 57, 'monthly_fee': 47.86, 'su…",
+        "…"
+       ],
+       "ref": 3
+      },
+      "recent": {
+       "r": "Pipeline(steps=[('standardscaler', StandardScaler()), ('log…",
+       "t": "Pipeline"
+      },
+      "old_w": {
+       "r": "array([-1.24976248, 0.86790899, 1.0168566 , -0.69905087, -0…",
+       "t": "ndarray",
+       "items": [
+        "-1.249762482056353",
+        "0.8679089927336504",
+        "1.0168565968933632",
+        "-0.6990508683883482",
+        "-0.38354536226631436"
+       ]
+      },
+      "new_w": {
+       "r": "array([-1.30543353, 1.89391626, 0.24400313, -0.62441 , -0.0…",
+       "t": "ndarray",
+       "items": [
+        "-1.3054335262647998",
+        "1.8939162550240567",
+        "0.24400313319599612",
+        "-0.6244099996225337",
+        "-0.07470803202408434"
+       ]
+      },
+      "name": {
+       "r": "'tenure'",
+       "t": "str"
+      },
+      "a": {
+       "r": "-1.249762482056353",
+       "t": "float64"
+      },
+      "b": {
+       "r": "-1.3054335262647998",
+       "t": "float64"
+      }
+     }
+    }
+   ],
+   "out": "tenure          -1.25  -1.31\n"
+  },
+  {
+   "line": 5,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_customers": {
+       "r": "make_customers",
+       "t": "function"
+      },
+      "LogisticRegression": {
+       "r": "LogisticRegression",
+       "t": "class"
+      },
+      "make_pipeline": {
+       "r": "make_pipeline",
+       "t": "function"
+      },
+      "StandardScaler": {
+       "r": "StandardScaler",
+       "t": "class"
+      },
+      "NUMERIC": {
+       "r": "['tenure', 'monthly_fee', 'support_calls', 'usage_hours']",
+       "t": "list",
+       "items": [
+        "'tenure'",
+        "'monthly_fee'",
+        "'support_calls'",
+        "'usage_hours'"
+       ],
+       "ref": 1
+      },
+      "NAMES": {
+       "r": "['tenure', 'monthly_fee', 'support_calls', 'usage_hours', '…",
+       "t": "list",
+       "items": [
+        "'tenure'",
+        "'monthly_fee'",
+        "'support_calls'",
+        "'usage_hours'",
+        "'is_pro'"
+       ],
+       "ref": 2
+      },
+      "features": {
+       "r": "features",
+       "t": "function"
+      },
+      "fit": {
+       "r": "fit",
+       "t": "function"
+      },
+      "first": {
+       "r": "Pipeline(steps=[('standardscaler', StandardScaler()), ('log…",
+       "t": "Pipeline"
+      },
+      "window": {
+       "r": "[{'id': 'C04-00001', 'tenure': 3, 'monthly_fee': 48.66, 'su…",
+       "t": "list",
+       "items": [
+        "{'id': 'C04-00001', 'tenure': 3, 'monthly_fee': 48.66, 'sup…",
+        "{'id': 'C04-00002', 'tenure': 65, 'monthly_fee': 16.83, 'su…",
+        "{'id': 'C04-00003', 'tenure': 13, 'monthly_fee': 32.92, 'su…",
+        "{'id': 'C04-00004', 'tenure': 11, 'monthly_fee': 28.02, 'su…",
+        "{'id': 'C04-00005', 'tenure': 63, 'monthly_fee': 29.15, 'su…",
+        "{'id': 'C04-00006', 'tenure': 62, 'monthly_fee': 30.0, 'sup…",
+        "{'id': 'C04-00007', 'tenure': 48, 'monthly_fee': 25.63, 'su…",
+        "{'id': 'C04-00008', 'tenure': 30, 'monthly_fee': 35.68, 'su…",
+        "{'id': 'C04-00009', 'tenure': 36, 'monthly_fee': 47.63, 'su…",
+        "{'id': 'C04-00010', 'tenure': 37, 'monthly_fee': 30.16, 'su…",
+        "{'id': 'C04-00011', 'tenure': 27, 'monthly_fee': 23.05, 'su…",
+        "{'id': 'C04-00012', 'tenure': 57, 'monthly_fee': 47.86, 'su…",
+        "…"
+       ],
+       "ref": 3
+      },
+      "recent": {
+       "r": "Pipeline(steps=[('standardscaler', StandardScaler()), ('log…",
+       "t": "Pipeline"
+      },
+      "old_w": {
+       "r": "array([-1.24976248, 0.86790899, 1.0168566 , -0.69905087, -0…",
+       "t": "ndarray",
+       "items": [
+        "-1.249762482056353",
+        "0.8679089927336504",
+        "1.0168565968933632",
+        "-0.6990508683883482",
+        "-0.38354536226631436"
+       ]
+      },
+      "new_w": {
+       "r": "array([-1.30543353, 1.89391626, 0.24400313, -0.62441 , -0.0…",
+       "t": "ndarray",
+       "items": [
+        "-1.3054335262647998",
+        "1.8939162550240567",
+        "0.24400313319599612",
+        "-0.6244099996225337",
+        "-0.07470803202408434"
+       ]
+      },
+      "name": {
+       "r": "'monthly_fee'",
+       "t": "str"
+      },
+      "a": {
+       "r": "0.8679089927336504",
+       "t": "float64"
+      },
+      "b": {
+       "r": "1.8939162550240567",
+       "t": "float64"
+      }
+     }
+    }
+   ],
+   "out": "tenure          -1.25  -1.31\n"
+  },
+  {
+   "line": 6,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_customers": {
+       "r": "make_customers",
+       "t": "function"
+      },
+      "LogisticRegression": {
+       "r": "LogisticRegression",
+       "t": "class"
+      },
+      "make_pipeline": {
+       "r": "make_pipeline",
+       "t": "function"
+      },
+      "StandardScaler": {
+       "r": "StandardScaler",
+       "t": "class"
+      },
+      "NUMERIC": {
+       "r": "['tenure', 'monthly_fee', 'support_calls', 'usage_hours']",
+       "t": "list",
+       "items": [
+        "'tenure'",
+        "'monthly_fee'",
+        "'support_calls'",
+        "'usage_hours'"
+       ],
+       "ref": 1
+      },
+      "NAMES": {
+       "r": "['tenure', 'monthly_fee', 'support_calls', 'usage_hours', '…",
+       "t": "list",
+       "items": [
+        "'tenure'",
+        "'monthly_fee'",
+        "'support_calls'",
+        "'usage_hours'",
+        "'is_pro'"
+       ],
+       "ref": 2
+      },
+      "features": {
+       "r": "features",
+       "t": "function"
+      },
+      "fit": {
+       "r": "fit",
+       "t": "function"
+      },
+      "first": {
+       "r": "Pipeline(steps=[('standardscaler', StandardScaler()), ('log…",
+       "t": "Pipeline"
+      },
+      "window": {
+       "r": "[{'id': 'C04-00001', 'tenure': 3, 'monthly_fee': 48.66, 'su…",
+       "t": "list",
+       "items": [
+        "{'id': 'C04-00001', 'tenure': 3, 'monthly_fee': 48.66, 'sup…",
+        "{'id': 'C04-00002', 'tenure': 65, 'monthly_fee': 16.83, 'su…",
+        "{'id': 'C04-00003', 'tenure': 13, 'monthly_fee': 32.92, 'su…",
+        "{'id': 'C04-00004', 'tenure': 11, 'monthly_fee': 28.02, 'su…",
+        "{'id': 'C04-00005', 'tenure': 63, 'monthly_fee': 29.15, 'su…",
+        "{'id': 'C04-00006', 'tenure': 62, 'monthly_fee': 30.0, 'sup…",
+        "{'id': 'C04-00007', 'tenure': 48, 'monthly_fee': 25.63, 'su…",
+        "{'id': 'C04-00008', 'tenure': 30, 'monthly_fee': 35.68, 'su…",
+        "{'id': 'C04-00009', 'tenure': 36, 'monthly_fee': 47.63, 'su…",
+        "{'id': 'C04-00010', 'tenure': 37, 'monthly_fee': 30.16, 'su…",
+        "{'id': 'C04-00011', 'tenure': 27, 'monthly_fee': 23.05, 'su…",
+        "{'id': 'C04-00012', 'tenure': 57, 'monthly_fee': 47.86, 'su…",
+        "…"
+       ],
+       "ref": 3
+      },
+      "recent": {
+       "r": "Pipeline(steps=[('standardscaler', StandardScaler()), ('log…",
+       "t": "Pipeline"
+      },
+      "old_w": {
+       "r": "array([-1.24976248, 0.86790899, 1.0168566 , -0.69905087, -0…",
+       "t": "ndarray",
+       "items": [
+        "-1.249762482056353",
+        "0.8679089927336504",
+        "1.0168565968933632",
+        "-0.6990508683883482",
+        "-0.38354536226631436"
+       ]
+      },
+      "new_w": {
+       "r": "array([-1.30543353, 1.89391626, 0.24400313, -0.62441 , -0.0…",
+       "t": "ndarray",
+       "items": [
+        "-1.3054335262647998",
+        "1.8939162550240567",
+        "0.24400313319599612",
+        "-0.6244099996225337",
+        "-0.07470803202408434"
+       ]
+      },
+      "name": {
+       "r": "'monthly_fee'",
+       "t": "str"
+      },
+      "a": {
+       "r": "0.8679089927336504",
+       "t": "float64"
+      },
+      "b": {
+       "r": "1.8939162550240567",
+       "t": "float64"
+      }
+     }
+    }
+   ],
+   "out": "tenure          -1.25  -1.31\nmonthly_fee      0.87   1.89\n"
+  },
+  {
+   "line": 5,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_customers": {
+       "r": "make_customers",
+       "t": "function"
+      },
+      "LogisticRegression": {
+       "r": "LogisticRegression",
+       "t": "class"
+      },
+      "make_pipeline": {
+       "r": "make_pipeline",
+       "t": "function"
+      },
+      "StandardScaler": {
+       "r": "StandardScaler",
+       "t": "class"
+      },
+      "NUMERIC": {
+       "r": "['tenure', 'monthly_fee', 'support_calls', 'usage_hours']",
+       "t": "list",
+       "items": [
+        "'tenure'",
+        "'monthly_fee'",
+        "'support_calls'",
+        "'usage_hours'"
+       ],
+       "ref": 1
+      },
+      "NAMES": {
+       "r": "['tenure', 'monthly_fee', 'support_calls', 'usage_hours', '…",
+       "t": "list",
+       "items": [
+        "'tenure'",
+        "'monthly_fee'",
+        "'support_calls'",
+        "'usage_hours'",
+        "'is_pro'"
+       ],
+       "ref": 2
+      },
+      "features": {
+       "r": "features",
+       "t": "function"
+      },
+      "fit": {
+       "r": "fit",
+       "t": "function"
+      },
+      "first": {
+       "r": "Pipeline(steps=[('standardscaler', StandardScaler()), ('log…",
+       "t": "Pipeline"
+      },
+      "window": {
+       "r": "[{'id': 'C04-00001', 'tenure': 3, 'monthly_fee': 48.66, 'su…",
+       "t": "list",
+       "items": [
+        "{'id': 'C04-00001', 'tenure': 3, 'monthly_fee': 48.66, 'sup…",
+        "{'id': 'C04-00002', 'tenure': 65, 'monthly_fee': 16.83, 'su…",
+        "{'id': 'C04-00003', 'tenure': 13, 'monthly_fee': 32.92, 'su…",
+        "{'id': 'C04-00004', 'tenure': 11, 'monthly_fee': 28.02, 'su…",
+        "{'id': 'C04-00005', 'tenure': 63, 'monthly_fee': 29.15, 'su…",
+        "{'id': 'C04-00006', 'tenure': 62, 'monthly_fee': 30.0, 'sup…",
+        "{'id': 'C04-00007', 'tenure': 48, 'monthly_fee': 25.63, 'su…",
+        "{'id': 'C04-00008', 'tenure': 30, 'monthly_fee': 35.68, 'su…",
+        "{'id': 'C04-00009', 'tenure': 36, 'monthly_fee': 47.63, 'su…",
+        "{'id': 'C04-00010', 'tenure': 37, 'monthly_fee': 30.16, 'su…",
+        "{'id': 'C04-00011', 'tenure': 27, 'monthly_fee': 23.05, 'su…",
+        "{'id': 'C04-00012', 'tenure': 57, 'monthly_fee': 47.86, 'su…",
+        "…"
+       ],
+       "ref": 3
+      },
+      "recent": {
+       "r": "Pipeline(steps=[('standardscaler', StandardScaler()), ('log…",
+       "t": "Pipeline"
+      },
+      "old_w": {
+       "r": "array([-1.24976248, 0.86790899, 1.0168566 , -0.69905087, -0…",
+       "t": "ndarray",
+       "items": [
+        "-1.249762482056353",
+        "0.8679089927336504",
+        "1.0168565968933632",
+        "-0.6990508683883482",
+        "-0.38354536226631436"
+       ]
+      },
+      "new_w": {
+       "r": "array([-1.30543353, 1.89391626, 0.24400313, -0.62441 , -0.0…",
+       "t": "ndarray",
+       "items": [
+        "-1.3054335262647998",
+        "1.8939162550240567",
+        "0.24400313319599612",
+        "-0.6244099996225337",
+        "-0.07470803202408434"
+       ]
+      },
+      "name": {
+       "r": "'support_calls'",
+       "t": "str"
+      },
+      "a": {
+       "r": "1.0168565968933632",
+       "t": "float64"
+      },
+      "b": {
+       "r": "0.24400313319599612",
+       "t": "float64"
+      }
+     }
+    }
+   ],
+   "out": "tenure          -1.25  -1.31\nmonthly_fee      0.87   1.89\n"
+  },
+  {
+   "line": 6,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_customers": {
+       "r": "make_customers",
+       "t": "function"
+      },
+      "LogisticRegression": {
+       "r": "LogisticRegression",
+       "t": "class"
+      },
+      "make_pipeline": {
+       "r": "make_pipeline",
+       "t": "function"
+      },
+      "StandardScaler": {
+       "r": "StandardScaler",
+       "t": "class"
+      },
+      "NUMERIC": {
+       "r": "['tenure', 'monthly_fee', 'support_calls', 'usage_hours']",
+       "t": "list",
+       "items": [
+        "'tenure'",
+        "'monthly_fee'",
+        "'support_calls'",
+        "'usage_hours'"
+       ],
+       "ref": 1
+      },
+      "NAMES": {
+       "r": "['tenure', 'monthly_fee', 'support_calls', 'usage_hours', '…",
+       "t": "list",
+       "items": [
+        "'tenure'",
+        "'monthly_fee'",
+        "'support_calls'",
+        "'usage_hours'",
+        "'is_pro'"
+       ],
+       "ref": 2
+      },
+      "features": {
+       "r": "features",
+       "t": "function"
+      },
+      "fit": {
+       "r": "fit",
+       "t": "function"
+      },
+      "first": {
+       "r": "Pipeline(steps=[('standardscaler', StandardScaler()), ('log…",
+       "t": "Pipeline"
+      },
+      "window": {
+       "r": "[{'id': 'C04-00001', 'tenure': 3, 'monthly_fee': 48.66, 'su…",
+       "t": "list",
+       "items": [
+        "{'id': 'C04-00001', 'tenure': 3, 'monthly_fee': 48.66, 'sup…",
+        "{'id': 'C04-00002', 'tenure': 65, 'monthly_fee': 16.83, 'su…",
+        "{'id': 'C04-00003', 'tenure': 13, 'monthly_fee': 32.92, 'su…",
+        "{'id': 'C04-00004', 'tenure': 11, 'monthly_fee': 28.02, 'su…",
+        "{'id': 'C04-00005', 'tenure': 63, 'monthly_fee': 29.15, 'su…",
+        "{'id': 'C04-00006', 'tenure': 62, 'monthly_fee': 30.0, 'sup…",
+        "{'id': 'C04-00007', 'tenure': 48, 'monthly_fee': 25.63, 'su…",
+        "{'id': 'C04-00008', 'tenure': 30, 'monthly_fee': 35.68, 'su…",
+        "{'id': 'C04-00009', 'tenure': 36, 'monthly_fee': 47.63, 'su…",
+        "{'id': 'C04-00010', 'tenure': 37, 'monthly_fee': 30.16, 'su…",
+        "{'id': 'C04-00011', 'tenure': 27, 'monthly_fee': 23.05, 'su…",
+        "{'id': 'C04-00012', 'tenure': 57, 'monthly_fee': 47.86, 'su…",
+        "…"
+       ],
+       "ref": 3
+      },
+      "recent": {
+       "r": "Pipeline(steps=[('standardscaler', StandardScaler()), ('log…",
+       "t": "Pipeline"
+      },
+      "old_w": {
+       "r": "array([-1.24976248, 0.86790899, 1.0168566 , -0.69905087, -0…",
+       "t": "ndarray",
+       "items": [
+        "-1.249762482056353",
+        "0.8679089927336504",
+        "1.0168565968933632",
+        "-0.6990508683883482",
+        "-0.38354536226631436"
+       ]
+      },
+      "new_w": {
+       "r": "array([-1.30543353, 1.89391626, 0.24400313, -0.62441 , -0.0…",
+       "t": "ndarray",
+       "items": [
+        "-1.3054335262647998",
+        "1.8939162550240567",
+        "0.24400313319599612",
+        "-0.6244099996225337",
+        "-0.07470803202408434"
+       ]
+      },
+      "name": {
+       "r": "'support_calls'",
+       "t": "str"
+      },
+      "a": {
+       "r": "1.0168565968933632",
+       "t": "float64"
+      },
+      "b": {
+       "r": "0.24400313319599612",
+       "t": "float64"
+      }
+     }
+    }
+   ],
+   "out": "tenure          -1.25  -1.31\nmonthly_fee      0.87   1.89\nsupport_calls    1.02   0.24\n"
+  },
+  {
+   "line": 5,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_customers": {
+       "r": "make_customers",
+       "t": "function"
+      },
+      "LogisticRegression": {
+       "r": "LogisticRegression",
+       "t": "class"
+      },
+      "make_pipeline": {
+       "r": "make_pipeline",
+       "t": "function"
+      },
+      "StandardScaler": {
+       "r": "StandardScaler",
+       "t": "class"
+      },
+      "NUMERIC": {
+       "r": "['tenure', 'monthly_fee', 'support_calls', 'usage_hours']",
+       "t": "list",
+       "items": [
+        "'tenure'",
+        "'monthly_fee'",
+        "'support_calls'",
+        "'usage_hours'"
+       ],
+       "ref": 1
+      },
+      "NAMES": {
+       "r": "['tenure', 'monthly_fee', 'support_calls', 'usage_hours', '…",
+       "t": "list",
+       "items": [
+        "'tenure'",
+        "'monthly_fee'",
+        "'support_calls'",
+        "'usage_hours'",
+        "'is_pro'"
+       ],
+       "ref": 2
+      },
+      "features": {
+       "r": "features",
+       "t": "function"
+      },
+      "fit": {
+       "r": "fit",
+       "t": "function"
+      },
+      "first": {
+       "r": "Pipeline(steps=[('standardscaler', StandardScaler()), ('log…",
+       "t": "Pipeline"
+      },
+      "window": {
+       "r": "[{'id': 'C04-00001', 'tenure': 3, 'monthly_fee': 48.66, 'su…",
+       "t": "list",
+       "items": [
+        "{'id': 'C04-00001', 'tenure': 3, 'monthly_fee': 48.66, 'sup…",
+        "{'id': 'C04-00002', 'tenure': 65, 'monthly_fee': 16.83, 'su…",
+        "{'id': 'C04-00003', 'tenure': 13, 'monthly_fee': 32.92, 'su…",
+        "{'id': 'C04-00004', 'tenure': 11, 'monthly_fee': 28.02, 'su…",
+        "{'id': 'C04-00005', 'tenure': 63, 'monthly_fee': 29.15, 'su…",
+        "{'id': 'C04-00006', 'tenure': 62, 'monthly_fee': 30.0, 'sup…",
+        "{'id': 'C04-00007', 'tenure': 48, 'monthly_fee': 25.63, 'su…",
+        "{'id': 'C04-00008', 'tenure': 30, 'monthly_fee': 35.68, 'su…",
+        "{'id': 'C04-00009', 'tenure': 36, 'monthly_fee': 47.63, 'su…",
+        "{'id': 'C04-00010', 'tenure': 37, 'monthly_fee': 30.16, 'su…",
+        "{'id': 'C04-00011', 'tenure': 27, 'monthly_fee': 23.05, 'su…",
+        "{'id': 'C04-00012', 'tenure': 57, 'monthly_fee': 47.86, 'su…",
+        "…"
+       ],
+       "ref": 3
+      },
+      "recent": {
+       "r": "Pipeline(steps=[('standardscaler', StandardScaler()), ('log…",
+       "t": "Pipeline"
+      },
+      "old_w": {
+       "r": "array([-1.24976248, 0.86790899, 1.0168566 , -0.69905087, -0…",
+       "t": "ndarray",
+       "items": [
+        "-1.249762482056353",
+        "0.8679089927336504",
+        "1.0168565968933632",
+        "-0.6990508683883482",
+        "-0.38354536226631436"
+       ]
+      },
+      "new_w": {
+       "r": "array([-1.30543353, 1.89391626, 0.24400313, -0.62441 , -0.0…",
+       "t": "ndarray",
+       "items": [
+        "-1.3054335262647998",
+        "1.8939162550240567",
+        "0.24400313319599612",
+        "-0.6244099996225337",
+        "-0.07470803202408434"
+       ]
+      },
+      "name": {
+       "r": "'usage_hours'",
+       "t": "str"
+      },
+      "a": {
+       "r": "-0.6990508683883482",
+       "t": "float64"
+      },
+      "b": {
+       "r": "-0.6244099996225337",
+       "t": "float64"
+      }
+     }
+    }
+   ],
+   "out": "tenure          -1.25  -1.31\nmonthly_fee      0.87   1.89\nsupport_calls    1.02   0.24\n"
+  },
+  {
+   "line": 6,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_customers": {
+       "r": "make_customers",
+       "t": "function"
+      },
+      "LogisticRegression": {
+       "r": "LogisticRegression",
+       "t": "class"
+      },
+      "make_pipeline": {
+       "r": "make_pipeline",
+       "t": "function"
+      },
+      "StandardScaler": {
+       "r": "StandardScaler",
+       "t": "class"
+      },
+      "NUMERIC": {
+       "r": "['tenure', 'monthly_fee', 'support_calls', 'usage_hours']",
+       "t": "list",
+       "items": [
+        "'tenure'",
+        "'monthly_fee'",
+        "'support_calls'",
+        "'usage_hours'"
+       ],
+       "ref": 1
+      },
+      "NAMES": {
+       "r": "['tenure', 'monthly_fee', 'support_calls', 'usage_hours', '…",
+       "t": "list",
+       "items": [
+        "'tenure'",
+        "'monthly_fee'",
+        "'support_calls'",
+        "'usage_hours'",
+        "'is_pro'"
+       ],
+       "ref": 2
+      },
+      "features": {
+       "r": "features",
+       "t": "function"
+      },
+      "fit": {
+       "r": "fit",
+       "t": "function"
+      },
+      "first": {
+       "r": "Pipeline(steps=[('standardscaler', StandardScaler()), ('log…",
+       "t": "Pipeline"
+      },
+      "window": {
+       "r": "[{'id': 'C04-00001', 'tenure': 3, 'monthly_fee': 48.66, 'su…",
+       "t": "list",
+       "items": [
+        "{'id': 'C04-00001', 'tenure': 3, 'monthly_fee': 48.66, 'sup…",
+        "{'id': 'C04-00002', 'tenure': 65, 'monthly_fee': 16.83, 'su…",
+        "{'id': 'C04-00003', 'tenure': 13, 'monthly_fee': 32.92, 'su…",
+        "{'id': 'C04-00004', 'tenure': 11, 'monthly_fee': 28.02, 'su…",
+        "{'id': 'C04-00005', 'tenure': 63, 'monthly_fee': 29.15, 'su…",
+        "{'id': 'C04-00006', 'tenure': 62, 'monthly_fee': 30.0, 'sup…",
+        "{'id': 'C04-00007', 'tenure': 48, 'monthly_fee': 25.63, 'su…",
+        "{'id': 'C04-00008', 'tenure': 30, 'monthly_fee': 35.68, 'su…",
+        "{'id': 'C04-00009', 'tenure': 36, 'monthly_fee': 47.63, 'su…",
+        "{'id': 'C04-00010', 'tenure': 37, 'monthly_fee': 30.16, 'su…",
+        "{'id': 'C04-00011', 'tenure': 27, 'monthly_fee': 23.05, 'su…",
+        "{'id': 'C04-00012', 'tenure': 57, 'monthly_fee': 47.86, 'su…",
+        "…"
+       ],
+       "ref": 3
+      },
+      "recent": {
+       "r": "Pipeline(steps=[('standardscaler', StandardScaler()), ('log…",
+       "t": "Pipeline"
+      },
+      "old_w": {
+       "r": "array([-1.24976248, 0.86790899, 1.0168566 , -0.69905087, -0…",
+       "t": "ndarray",
+       "items": [
+        "-1.249762482056353",
+        "0.8679089927336504",
+        "1.0168565968933632",
+        "-0.6990508683883482",
+        "-0.38354536226631436"
+       ]
+      },
+      "new_w": {
+       "r": "array([-1.30543353, 1.89391626, 0.24400313, -0.62441 , -0.0…",
+       "t": "ndarray",
+       "items": [
+        "-1.3054335262647998",
+        "1.8939162550240567",
+        "0.24400313319599612",
+        "-0.6244099996225337",
+        "-0.07470803202408434"
+       ]
+      },
+      "name": {
+       "r": "'usage_hours'",
+       "t": "str"
+      },
+      "a": {
+       "r": "-0.6990508683883482",
+       "t": "float64"
+      },
+      "b": {
+       "r": "-0.6244099996225337",
+       "t": "float64"
+      }
+     }
+    }
+   ],
+   "out": "tenure          -1.25  -1.31\nmonthly_fee      0.87   1.89\nsupport_calls    1.02   0.24\nusage_hours     -0.70  -0.62\n"
+  },
+  {
+   "line": 5,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_customers": {
+       "r": "make_customers",
+       "t": "function"
+      },
+      "LogisticRegression": {
+       "r": "LogisticRegression",
+       "t": "class"
+      },
+      "make_pipeline": {
+       "r": "make_pipeline",
+       "t": "function"
+      },
+      "StandardScaler": {
+       "r": "StandardScaler",
+       "t": "class"
+      },
+      "NUMERIC": {
+       "r": "['tenure', 'monthly_fee', 'support_calls', 'usage_hours']",
+       "t": "list",
+       "items": [
+        "'tenure'",
+        "'monthly_fee'",
+        "'support_calls'",
+        "'usage_hours'"
+       ],
+       "ref": 1
+      },
+      "NAMES": {
+       "r": "['tenure', 'monthly_fee', 'support_calls', 'usage_hours', '…",
+       "t": "list",
+       "items": [
+        "'tenure'",
+        "'monthly_fee'",
+        "'support_calls'",
+        "'usage_hours'",
+        "'is_pro'"
+       ],
+       "ref": 2
+      },
+      "features": {
+       "r": "features",
+       "t": "function"
+      },
+      "fit": {
+       "r": "fit",
+       "t": "function"
+      },
+      "first": {
+       "r": "Pipeline(steps=[('standardscaler', StandardScaler()), ('log…",
+       "t": "Pipeline"
+      },
+      "window": {
+       "r": "[{'id': 'C04-00001', 'tenure': 3, 'monthly_fee': 48.66, 'su…",
+       "t": "list",
+       "items": [
+        "{'id': 'C04-00001', 'tenure': 3, 'monthly_fee': 48.66, 'sup…",
+        "{'id': 'C04-00002', 'tenure': 65, 'monthly_fee': 16.83, 'su…",
+        "{'id': 'C04-00003', 'tenure': 13, 'monthly_fee': 32.92, 'su…",
+        "{'id': 'C04-00004', 'tenure': 11, 'monthly_fee': 28.02, 'su…",
+        "{'id': 'C04-00005', 'tenure': 63, 'monthly_fee': 29.15, 'su…",
+        "{'id': 'C04-00006', 'tenure': 62, 'monthly_fee': 30.0, 'sup…",
+        "{'id': 'C04-00007', 'tenure': 48, 'monthly_fee': 25.63, 'su…",
+        "{'id': 'C04-00008', 'tenure': 30, 'monthly_fee': 35.68, 'su…",
+        "{'id': 'C04-00009', 'tenure': 36, 'monthly_fee': 47.63, 'su…",
+        "{'id': 'C04-00010', 'tenure': 37, 'monthly_fee': 30.16, 'su…",
+        "{'id': 'C04-00011', 'tenure': 27, 'monthly_fee': 23.05, 'su…",
+        "{'id': 'C04-00012', 'tenure': 57, 'monthly_fee': 47.86, 'su…",
+        "…"
+       ],
+       "ref": 3
+      },
+      "recent": {
+       "r": "Pipeline(steps=[('standardscaler', StandardScaler()), ('log…",
+       "t": "Pipeline"
+      },
+      "old_w": {
+       "r": "array([-1.24976248, 0.86790899, 1.0168566 , -0.69905087, -0…",
+       "t": "ndarray",
+       "items": [
+        "-1.249762482056353",
+        "0.8679089927336504",
+        "1.0168565968933632",
+        "-0.6990508683883482",
+        "-0.38354536226631436"
+       ]
+      },
+      "new_w": {
+       "r": "array([-1.30543353, 1.89391626, 0.24400313, -0.62441 , -0.0…",
+       "t": "ndarray",
+       "items": [
+        "-1.3054335262647998",
+        "1.8939162550240567",
+        "0.24400313319599612",
+        "-0.6244099996225337",
+        "-0.07470803202408434"
+       ]
+      },
+      "name": {
+       "r": "'is_pro'",
+       "t": "str"
+      },
+      "a": {
+       "r": "-0.38354536226631436",
+       "t": "float64"
+      },
+      "b": {
+       "r": "-0.07470803202408434",
+       "t": "float64"
+      }
+     }
+    }
+   ],
+   "out": "tenure          -1.25  -1.31\nmonthly_fee      0.87   1.89\nsupport_calls    1.02   0.24\nusage_hours     -0.70  -0.62\n"
+  },
+  {
+   "line": 6,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_customers": {
+       "r": "make_customers",
+       "t": "function"
+      },
+      "LogisticRegression": {
+       "r": "LogisticRegression",
+       "t": "class"
+      },
+      "make_pipeline": {
+       "r": "make_pipeline",
+       "t": "function"
+      },
+      "StandardScaler": {
+       "r": "StandardScaler",
+       "t": "class"
+      },
+      "NUMERIC": {
+       "r": "['tenure', 'monthly_fee', 'support_calls', 'usage_hours']",
+       "t": "list",
+       "items": [
+        "'tenure'",
+        "'monthly_fee'",
+        "'support_calls'",
+        "'usage_hours'"
+       ],
+       "ref": 1
+      },
+      "NAMES": {
+       "r": "['tenure', 'monthly_fee', 'support_calls', 'usage_hours', '…",
+       "t": "list",
+       "items": [
+        "'tenure'",
+        "'monthly_fee'",
+        "'support_calls'",
+        "'usage_hours'",
+        "'is_pro'"
+       ],
+       "ref": 2
+      },
+      "features": {
+       "r": "features",
+       "t": "function"
+      },
+      "fit": {
+       "r": "fit",
+       "t": "function"
+      },
+      "first": {
+       "r": "Pipeline(steps=[('standardscaler', StandardScaler()), ('log…",
+       "t": "Pipeline"
+      },
+      "window": {
+       "r": "[{'id': 'C04-00001', 'tenure': 3, 'monthly_fee': 48.66, 'su…",
+       "t": "list",
+       "items": [
+        "{'id': 'C04-00001', 'tenure': 3, 'monthly_fee': 48.66, 'sup…",
+        "{'id': 'C04-00002', 'tenure': 65, 'monthly_fee': 16.83, 'su…",
+        "{'id': 'C04-00003', 'tenure': 13, 'monthly_fee': 32.92, 'su…",
+        "{'id': 'C04-00004', 'tenure': 11, 'monthly_fee': 28.02, 'su…",
+        "{'id': 'C04-00005', 'tenure': 63, 'monthly_fee': 29.15, 'su…",
+        "{'id': 'C04-00006', 'tenure': 62, 'monthly_fee': 30.0, 'sup…",
+        "{'id': 'C04-00007', 'tenure': 48, 'monthly_fee': 25.63, 'su…",
+        "{'id': 'C04-00008', 'tenure': 30, 'monthly_fee': 35.68, 'su…",
+        "{'id': 'C04-00009', 'tenure': 36, 'monthly_fee': 47.63, 'su…",
+        "{'id': 'C04-00010', 'tenure': 37, 'monthly_fee': 30.16, 'su…",
+        "{'id': 'C04-00011', 'tenure': 27, 'monthly_fee': 23.05, 'su…",
+        "{'id': 'C04-00012', 'tenure': 57, 'monthly_fee': 47.86, 'su…",
+        "…"
+       ],
+       "ref": 3
+      },
+      "recent": {
+       "r": "Pipeline(steps=[('standardscaler', StandardScaler()), ('log…",
+       "t": "Pipeline"
+      },
+      "old_w": {
+       "r": "array([-1.24976248, 0.86790899, 1.0168566 , -0.69905087, -0…",
+       "t": "ndarray",
+       "items": [
+        "-1.249762482056353",
+        "0.8679089927336504",
+        "1.0168565968933632",
+        "-0.6990508683883482",
+        "-0.38354536226631436"
+       ]
+      },
+      "new_w": {
+       "r": "array([-1.30543353, 1.89391626, 0.24400313, -0.62441 , -0.0…",
+       "t": "ndarray",
+       "items": [
+        "-1.3054335262647998",
+        "1.8939162550240567",
+        "0.24400313319599612",
+        "-0.6244099996225337",
+        "-0.07470803202408434"
+       ]
+      },
+      "name": {
+       "r": "'is_pro'",
+       "t": "str"
+      },
+      "a": {
+       "r": "-0.38354536226631436",
+       "t": "float64"
+      },
+      "b": {
+       "r": "-0.07470803202408434",
+       "t": "float64"
+      }
+     }
+    }
+   ],
+   "out": "tenure          -1.25  -1.31\nmonthly_fee      0.87   1.89\nsupport_calls    1.02   0.24\nusage_hours     -0.70  -0.62\nis_pro          -0.38  -0.07\n"
+  },
+  {
+   "line": 5,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_customers": {
+       "r": "make_customers",
+       "t": "function"
+      },
+      "LogisticRegression": {
+       "r": "LogisticRegression",
+       "t": "class"
+      },
+      "make_pipeline": {
+       "r": "make_pipeline",
+       "t": "function"
+      },
+      "StandardScaler": {
+       "r": "StandardScaler",
+       "t": "class"
+      },
+      "NUMERIC": {
+       "r": "['tenure', 'monthly_fee', 'support_calls', 'usage_hours']",
+       "t": "list",
+       "items": [
+        "'tenure'",
+        "'monthly_fee'",
+        "'support_calls'",
+        "'usage_hours'"
+       ],
+       "ref": 1
+      },
+      "NAMES": {
+       "r": "['tenure', 'monthly_fee', 'support_calls', 'usage_hours', '…",
+       "t": "list",
+       "items": [
+        "'tenure'",
+        "'monthly_fee'",
+        "'support_calls'",
+        "'usage_hours'",
+        "'is_pro'"
+       ],
+       "ref": 2
+      },
+      "features": {
+       "r": "features",
+       "t": "function"
+      },
+      "fit": {
+       "r": "fit",
+       "t": "function"
+      },
+      "first": {
+       "r": "Pipeline(steps=[('standardscaler', StandardScaler()), ('log…",
+       "t": "Pipeline"
+      },
+      "window": {
+       "r": "[{'id': 'C04-00001', 'tenure': 3, 'monthly_fee': 48.66, 'su…",
+       "t": "list",
+       "items": [
+        "{'id': 'C04-00001', 'tenure': 3, 'monthly_fee': 48.66, 'sup…",
+        "{'id': 'C04-00002', 'tenure': 65, 'monthly_fee': 16.83, 'su…",
+        "{'id': 'C04-00003', 'tenure': 13, 'monthly_fee': 32.92, 'su…",
+        "{'id': 'C04-00004', 'tenure': 11, 'monthly_fee': 28.02, 'su…",
+        "{'id': 'C04-00005', 'tenure': 63, 'monthly_fee': 29.15, 'su…",
+        "{'id': 'C04-00006', 'tenure': 62, 'monthly_fee': 30.0, 'sup…",
+        "{'id': 'C04-00007', 'tenure': 48, 'monthly_fee': 25.63, 'su…",
+        "{'id': 'C04-00008', 'tenure': 30, 'monthly_fee': 35.68, 'su…",
+        "{'id': 'C04-00009', 'tenure': 36, 'monthly_fee': 47.63, 'su…",
+        "{'id': 'C04-00010', 'tenure': 37, 'monthly_fee': 30.16, 'su…",
+        "{'id': 'C04-00011', 'tenure': 27, 'monthly_fee': 23.05, 'su…",
+        "{'id': 'C04-00012', 'tenure': 57, 'monthly_fee': 47.86, 'su…",
+        "…"
+       ],
+       "ref": 3
+      },
+      "recent": {
+       "r": "Pipeline(steps=[('standardscaler', StandardScaler()), ('log…",
+       "t": "Pipeline"
+      },
+      "old_w": {
+       "r": "array([-1.24976248, 0.86790899, 1.0168566 , -0.69905087, -0…",
+       "t": "ndarray",
+       "items": [
+        "-1.249762482056353",
+        "0.8679089927336504",
+        "1.0168565968933632",
+        "-0.6990508683883482",
+        "-0.38354536226631436"
+       ]
+      },
+      "new_w": {
+       "r": "array([-1.30543353, 1.89391626, 0.24400313, -0.62441 , -0.0…",
+       "t": "ndarray",
+       "items": [
+        "-1.3054335262647998",
+        "1.8939162550240567",
+        "0.24400313319599612",
+        "-0.6244099996225337",
+        "-0.07470803202408434"
+       ]
+      },
+      "name": {
+       "r": "'is_pro'",
+       "t": "str"
+      },
+      "a": {
+       "r": "-0.38354536226631436",
+       "t": "float64"
+      },
+      "b": {
+       "r": "-0.07470803202408434",
+       "t": "float64"
+      }
+     }
+    }
+   ],
+   "out": "tenure          -1.25  -1.31\nmonthly_fee      0.87   1.89\nsupport_calls    1.02   0.24\nusage_hours     -0.70  -0.62\nis_pro          -0.38  -0.07\n"
+  }
+ ],
+ "base": [
+  {
+   "func": "",
+   "vars": {
+    "make_customers": {
+     "r": "make_customers",
+     "t": "function"
+    },
+    "LogisticRegression": {
+     "r": "LogisticRegression",
+     "t": "class"
+    },
+    "make_pipeline": {
+     "r": "make_pipeline",
+     "t": "function"
+    },
+    "StandardScaler": {
+     "r": "StandardScaler",
+     "t": "class"
+    },
+    "NUMERIC": {
+     "r": "['tenure', 'monthly_fee', 'support_calls', 'usage_hours']",
+     "t": "list",
+     "items": [
+      "'tenure'",
+      "'monthly_fee'",
+      "'support_calls'",
+      "'usage_hours'"
+     ],
+     "ref": 1
+    },
+    "NAMES": {
+     "r": "['tenure', 'monthly_fee', 'support_calls', 'usage_hours', '…",
+     "t": "list",
+     "items": [
+      "'tenure'",
+      "'monthly_fee'",
+      "'support_calls'",
+      "'usage_hours'",
+      "'is_pro'"
+     ],
+     "ref": 2
+    },
+    "features": {
+     "r": "features",
+     "t": "function"
+    },
+    "fit": {
+     "r": "fit",
+     "t": "function"
+    },
+    "first": {
+     "r": "Pipeline(steps=[('standardscaler', StandardScaler()), ('log…",
+     "t": "Pipeline"
+    }
+   }
+  }
+ ]
+}

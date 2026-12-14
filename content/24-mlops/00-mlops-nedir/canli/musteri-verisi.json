@@ -1,0 +1,1065 @@
+{
+ "code": [
+  "from ml_data import make_customers",
+  "",
+  "rows = make_customers(2000)",
+  "print(len(rows), \"customers\")",
+  "for key, value in rows[0].items():",
+  "    print(key, \"=\", value)",
+  "churn = sum(r[\"churned\"] for r in rows) / len(rows)",
+  "print(\"churn rate:\", round(churn, 3))"
+ ],
+ "setup": [
+  "import math, random",
+  "def make_customers(n, seed=7, month=0):",
+  "    rng, shift, rows = random.Random(f\"{seed}-{month}\"), min(month, 6) / 6, []",
+  "    fee_w, calls_w = (0.04, 0.9) if month < 4 else (0.15, 0.1)",
+  "    for i in range(n):",
+  "        plan = \"pro\" if rng.random() < 0.4 else \"basic\"",
+  "        row = {\"id\": f\"C{month:02d}-{i + 1:05d}\", \"tenure\": rng.randint(1, 72),",
+  "               \"monthly_fee\": round(max(5.0, rng.gauss((45.0 if plan == \"pro\" else 20.0) + 6 * shift, 4)), 2),",
+  "               \"support_calls\": min(10, int(rng.expovariate(1 / (1.2 + shift)))),",
+  "               \"usage_hours\": round(max(0.0, rng.gauss(32 - 10 * shift, 9)), 1), \"plan\": plan}",
+  "        score = (0.3 - 0.06 * row[\"tenure\"] + fee_w * (row[\"monthly_fee\"] - 30)",
+  "                 + calls_w * row[\"support_calls\"] - 0.09 * (row[\"usage_hours\"] - 30))",
+  "        row[\"churned\"] = 1 if rng.random() < 1 / (1 + math.exp(-score)) else 0",
+  "        rows.append(row)",
+  "    return rows",
+  "import sys, types",
+  "ml_data = types.ModuleType(\"ml_data\")",
+  "ml_data.make_customers, ml_data.NUMERIC = make_customers, [\"tenure\", \"monthly_fee\", \"support_calls\", \"usage_hours\"]",
+  "sys.modules[\"ml_data\"] = ml_data"
+ ],
+ "notes": [
+  {
+   "line": 1,
+   "what": {
+    "tr": "`make_customers` içe aktarılır.",
+    "en": "`make_customers` is imported."
+   },
+   "why": {
+    "tr": "Veri bir dosyadan gelmez; bu fonksiyon her bilgisayarda aynı müşterileri üretir, çünkü içinde sabit tohumlu bir rastgele sayı üreteci var. `ml_data` modülü bu dersin yardımcı dosyası.",
+    "en": "The data does not come from a file; this function makes the same customers on every computer because it has a random number generator with a fixed seed inside. The `ml_data` module is this lesson's helper file."
+   }
+  },
+  {
+   "line": 3,
+   "what": {
+    "tr": "2000 müşteri üretilip `rows` listesine konur; her müşteri bir sözlüktür.",
+    "en": "2000 customers are made and put in the `rows` list; each customer is a dictionary."
+   },
+   "why": {
+    "tr": "Sözlük, ad ve değer çiftlerinden oluşur: `tenure` adının değeri 67 gibi.",
+    "en": "A dictionary is made of name and value pairs: the name `tenure` with a value such as 67."
+   }
+  },
+  {
+   "line": 4,
+   "what": {
+    "tr": "Müşteri sayısı yazılır: 2000.",
+    "en": "The number of customers is shown: 2000."
+   }
+  },
+  {
+   "line": 5,
+   "what": {
+    "tr": "Döngü ilk müşterinin bilgilerini tek tek gezer; `key` alan adı, `value` değeri tutar. İlk alan `id`.",
+    "en": "The loop goes through the first customer's fields one by one; `key` holds the field name and `value` its value. The first field is `id`."
+   }
+  },
+  {
+   "line": 6,
+   "what": {
+    "tr": "Ekrana müşterinin numarası yazılır.",
+    "en": "The customer's ID is shown."
+   }
+  },
+  {
+   "line": 5,
+   "what": {
+    "tr": "Sıradaki alan `tenure`.",
+    "en": "The next field is `tenure`."
+   }
+  },
+  {
+   "line": 6,
+   "what": {
+    "tr": "Ekrana `tenure` değeri yazılır: müşterinin kaç aydır abone olduğu: 67 ay.",
+    "en": "The value of `tenure` is shown: how many months the customer has been subscribed: 67 months."
+   }
+  },
+  {
+   "line": 5,
+   "what": {
+    "tr": "Sıradaki alan `monthly_fee`.",
+    "en": "The next field is `monthly_fee`."
+   }
+  },
+  {
+   "line": 6,
+   "what": {
+    "tr": "Ekrana `monthly_fee` değeri yazılır: aylık ücret: 15,78.",
+    "en": "The value of `monthly_fee` is shown: the monthly fee: 15.78."
+   }
+  },
+  {
+   "line": 5,
+   "what": {
+    "tr": "Sıradaki alan `support_calls`.",
+    "en": "The next field is `support_calls`."
+   }
+  },
+  {
+   "line": 6,
+   "what": {
+    "tr": "Ekrana `support_calls` değeri yazılır: destek hattını arama sayısı: 1.",
+    "en": "The value of `support_calls` is shown: how many times they called support: 1."
+   }
+  },
+  {
+   "line": 5,
+   "what": {
+    "tr": "Sıradaki alan `usage_hours`.",
+    "en": "The next field is `usage_hours`."
+   }
+  },
+  {
+   "line": 6,
+   "what": {
+    "tr": "Ekrana `usage_hours` değeri yazılır: aylık kullanım süresi: 47,6 saat.",
+    "en": "The value of `usage_hours` is shown: monthly hours of use: 47.6."
+   }
+  },
+  {
+   "line": 5,
+   "what": {
+    "tr": "Sıradaki alan `plan`.",
+    "en": "The next field is `plan`."
+   }
+  },
+  {
+   "line": 6,
+   "what": {
+    "tr": "Ekrana `plan` değeri yazılır: paket: `basic`.",
+    "en": "The value of `plan` is shown: the plan: `basic`."
+   }
+  },
+  {
+   "line": 5,
+   "what": {
+    "tr": "Sıradaki alan `churned`.",
+    "en": "The next field is `churned`."
+   }
+  },
+  {
+   "line": 6,
+   "what": {
+    "tr": "Ekrana `churned` değeri yazılır: müşteri ayrıldı mı: 0, yani ayrılmadı.",
+    "en": "The value of `churned` is shown: whether the customer cancelled: 0, so they did not."
+   },
+   "why": {
+    "tr": "Son alan `churned`: modelin tahmin etmeye çalışacağı şey (hedef sütun). 1 ayrıldı, 0 kaldı demektir.",
+    "en": "The last field is `churned`: what the model will try to predict (the target column). 1 means cancelled, 0 means stayed."
+   }
+  },
+  {
+   "line": 5,
+   "what": {
+    "tr": "Alanlar bitti; döngü sona erer.",
+    "en": "The fields are finished; the loop ends."
+   }
+  },
+  {
+   "line": 7,
+   "what": {
+    "tr": "Ayrılanların payı hesaplanır: `churned` değerleri toplanır (ayrılanlar 1 olduğu için toplam ayrılan sayısıdır) ve müşteri sayısına bölünür: 0,2885.",
+    "en": "The share of those who cancelled is computed: the `churned` values are summed (cancelled customers are 1, so the sum is the number who left) and divided by the number of customers: 0.2885."
+   },
+   "why": {
+    "tr": "Üreteç ifadesi (`sum(... for r in rows)`) tek satırda çalışır. Oran, toplamın müşteri sayısına bölünmesiyle bulunur.",
+    "en": "The generator expression (`sum(... for r in rows)`) runs in one line. The rate is found by dividing the sum by the number of customers."
+   },
+   "ask": {
+    "type": "value",
+    "var": "churn",
+    "choices": [
+     "577",
+     "0.2885",
+     "0.7115"
+    ],
+    "q": {
+     "tr": "`churned` ayrılan müşteri için 1, kalan için 0. `churn` bu satırdan sonra ne olur?",
+     "en": "`churned` is 1 for a customer who cancelled and 0 for one who stayed. What does `churn` become after this line?"
+    },
+    "explain": {
+     "tr": "Toplam 577 ayrılan müşteri verir, ama bölme 2000'e uygulanınca oran 0,2885 olur. 0,7115 ise kalanların oranı olurdu.",
+     "en": "The sum gives 577 customers who left, but after dividing by 2000 the rate is 0.2885. 0.7115 would be the share who stayed."
+    }
+   }
+  },
+  {
+   "line": 8,
+   "what": {
+    "tr": "Oran üç ondalığa yuvarlanıp yazılır: 0,288.",
+    "en": "The rate is rounded to three decimals and shown: 0.288."
+   },
+   "why": {
+    "tr": "Yaklaşık her on müşteriden üçü ayrılıyor. Bu modülde model, bunları önceden bulmaya çalışacak.",
+    "en": "About three of every ten customers cancel. In this module the model will try to find them in advance."
+   },
+   "ask": {
+    "type": "out",
+    "choices": [
+     "churn rate: 0.712",
+     "churn rate: 0.5",
+     "churn rate: 0.288"
+    ],
+    "q": {
+     "tr": "`churn` hesaplandı. Ekrana ne yazar?",
+     "en": "`churn` has been computed. What does the screen show?"
+    },
+    "explain": {
+     "tr": "Ayrılanların oranı 0,288: on müşteriden yaklaşık üçü. Kalanların oranı 0,712 olurdu.",
+     "en": "The share of those who cancelled is 0.288: about three in ten. The share who stayed would be 0.712."
+    }
+   }
+  }
+ ],
+ "steps": [
+  {
+   "line": 1,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_customers": {
+       "r": "make_customers",
+       "t": "function"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 3,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_customers": {
+       "r": "make_customers",
+       "t": "function"
+      },
+      "rows": {
+       "r": "[{'id': 'C00-00001', 'tenure': 67, 'monthly_fee': 15.78, 's…",
+       "t": "list",
+       "items": [
+        "{'id': 'C00-00001', 'tenure': 67, 'monthly_fee': 15.78, 'su…",
+        "{'id': 'C00-00002', 'tenure': 71, 'monthly_fee': 40.15, 'su…",
+        "{'id': 'C00-00003', 'tenure': 25, 'monthly_fee': 22.21, 'su…",
+        "{'id': 'C00-00004', 'tenure': 42, 'monthly_fee': 11.81, 'su…",
+        "{'id': 'C00-00005', 'tenure': 6, 'monthly_fee': 43.98, 'sup…",
+        "{'id': 'C00-00006', 'tenure': 66, 'monthly_fee': 20.87, 'su…",
+        "{'id': 'C00-00007', 'tenure': 24, 'monthly_fee': 14.06, 'su…",
+        "{'id': 'C00-00008', 'tenure': 57, 'monthly_fee': 14.28, 'su…",
+        "{'id': 'C00-00009', 'tenure': 37, 'monthly_fee': 15.35, 'su…",
+        "{'id': 'C00-00010', 'tenure': 23, 'monthly_fee': 41.6, 'sup…",
+        "{'id': 'C00-00011', 'tenure': 72, 'monthly_fee': 40.76, 'su…",
+        "{'id': 'C00-00012', 'tenure': 23, 'monthly_fee': 17.77, 'su…",
+        "…"
+       ],
+       "ref": 1
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 4,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_customers": {
+       "r": "make_customers",
+       "t": "function"
+      },
+      "rows": {
+       "r": "[{'id': 'C00-00001', 'tenure': 67, 'monthly_fee': 15.78, 's…",
+       "t": "list",
+       "items": [
+        "{'id': 'C00-00001', 'tenure': 67, 'monthly_fee': 15.78, 'su…",
+        "{'id': 'C00-00002', 'tenure': 71, 'monthly_fee': 40.15, 'su…",
+        "{'id': 'C00-00003', 'tenure': 25, 'monthly_fee': 22.21, 'su…",
+        "{'id': 'C00-00004', 'tenure': 42, 'monthly_fee': 11.81, 'su…",
+        "{'id': 'C00-00005', 'tenure': 6, 'monthly_fee': 43.98, 'sup…",
+        "{'id': 'C00-00006', 'tenure': 66, 'monthly_fee': 20.87, 'su…",
+        "{'id': 'C00-00007', 'tenure': 24, 'monthly_fee': 14.06, 'su…",
+        "{'id': 'C00-00008', 'tenure': 57, 'monthly_fee': 14.28, 'su…",
+        "{'id': 'C00-00009', 'tenure': 37, 'monthly_fee': 15.35, 'su…",
+        "{'id': 'C00-00010', 'tenure': 23, 'monthly_fee': 41.6, 'sup…",
+        "{'id': 'C00-00011', 'tenure': 72, 'monthly_fee': 40.76, 'su…",
+        "{'id': 'C00-00012', 'tenure': 23, 'monthly_fee': 17.77, 'su…",
+        "…"
+       ],
+       "ref": 1
+      }
+     }
+    }
+   ],
+   "out": "2000 customers\n"
+  },
+  {
+   "line": 5,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_customers": {
+       "r": "make_customers",
+       "t": "function"
+      },
+      "rows": {
+       "r": "[{'id': 'C00-00001', 'tenure': 67, 'monthly_fee': 15.78, 's…",
+       "t": "list",
+       "items": [
+        "{'id': 'C00-00001', 'tenure': 67, 'monthly_fee': 15.78, 'su…",
+        "{'id': 'C00-00002', 'tenure': 71, 'monthly_fee': 40.15, 'su…",
+        "{'id': 'C00-00003', 'tenure': 25, 'monthly_fee': 22.21, 'su…",
+        "{'id': 'C00-00004', 'tenure': 42, 'monthly_fee': 11.81, 'su…",
+        "{'id': 'C00-00005', 'tenure': 6, 'monthly_fee': 43.98, 'sup…",
+        "{'id': 'C00-00006', 'tenure': 66, 'monthly_fee': 20.87, 'su…",
+        "{'id': 'C00-00007', 'tenure': 24, 'monthly_fee': 14.06, 'su…",
+        "{'id': 'C00-00008', 'tenure': 57, 'monthly_fee': 14.28, 'su…",
+        "{'id': 'C00-00009', 'tenure': 37, 'monthly_fee': 15.35, 'su…",
+        "{'id': 'C00-00010', 'tenure': 23, 'monthly_fee': 41.6, 'sup…",
+        "{'id': 'C00-00011', 'tenure': 72, 'monthly_fee': 40.76, 'su…",
+        "{'id': 'C00-00012', 'tenure': 23, 'monthly_fee': 17.77, 'su…",
+        "…"
+       ],
+       "ref": 1
+      },
+      "key": {
+       "r": "'id'",
+       "t": "str"
+      },
+      "value": {
+       "r": "'C00-00001'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": "2000 customers\n"
+  },
+  {
+   "line": 6,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_customers": {
+       "r": "make_customers",
+       "t": "function"
+      },
+      "rows": {
+       "r": "[{'id': 'C00-00001', 'tenure': 67, 'monthly_fee': 15.78, 's…",
+       "t": "list",
+       "items": [
+        "{'id': 'C00-00001', 'tenure': 67, 'monthly_fee': 15.78, 'su…",
+        "{'id': 'C00-00002', 'tenure': 71, 'monthly_fee': 40.15, 'su…",
+        "{'id': 'C00-00003', 'tenure': 25, 'monthly_fee': 22.21, 'su…",
+        "{'id': 'C00-00004', 'tenure': 42, 'monthly_fee': 11.81, 'su…",
+        "{'id': 'C00-00005', 'tenure': 6, 'monthly_fee': 43.98, 'sup…",
+        "{'id': 'C00-00006', 'tenure': 66, 'monthly_fee': 20.87, 'su…",
+        "{'id': 'C00-00007', 'tenure': 24, 'monthly_fee': 14.06, 'su…",
+        "{'id': 'C00-00008', 'tenure': 57, 'monthly_fee': 14.28, 'su…",
+        "{'id': 'C00-00009', 'tenure': 37, 'monthly_fee': 15.35, 'su…",
+        "{'id': 'C00-00010', 'tenure': 23, 'monthly_fee': 41.6, 'sup…",
+        "{'id': 'C00-00011', 'tenure': 72, 'monthly_fee': 40.76, 'su…",
+        "{'id': 'C00-00012', 'tenure': 23, 'monthly_fee': 17.77, 'su…",
+        "…"
+       ],
+       "ref": 1
+      },
+      "key": {
+       "r": "'id'",
+       "t": "str"
+      },
+      "value": {
+       "r": "'C00-00001'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": "2000 customers\nid = C00-00001\n"
+  },
+  {
+   "line": 5,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_customers": {
+       "r": "make_customers",
+       "t": "function"
+      },
+      "rows": {
+       "r": "[{'id': 'C00-00001', 'tenure': 67, 'monthly_fee': 15.78, 's…",
+       "t": "list",
+       "items": [
+        "{'id': 'C00-00001', 'tenure': 67, 'monthly_fee': 15.78, 'su…",
+        "{'id': 'C00-00002', 'tenure': 71, 'monthly_fee': 40.15, 'su…",
+        "{'id': 'C00-00003', 'tenure': 25, 'monthly_fee': 22.21, 'su…",
+        "{'id': 'C00-00004', 'tenure': 42, 'monthly_fee': 11.81, 'su…",
+        "{'id': 'C00-00005', 'tenure': 6, 'monthly_fee': 43.98, 'sup…",
+        "{'id': 'C00-00006', 'tenure': 66, 'monthly_fee': 20.87, 'su…",
+        "{'id': 'C00-00007', 'tenure': 24, 'monthly_fee': 14.06, 'su…",
+        "{'id': 'C00-00008', 'tenure': 57, 'monthly_fee': 14.28, 'su…",
+        "{'id': 'C00-00009', 'tenure': 37, 'monthly_fee': 15.35, 'su…",
+        "{'id': 'C00-00010', 'tenure': 23, 'monthly_fee': 41.6, 'sup…",
+        "{'id': 'C00-00011', 'tenure': 72, 'monthly_fee': 40.76, 'su…",
+        "{'id': 'C00-00012', 'tenure': 23, 'monthly_fee': 17.77, 'su…",
+        "…"
+       ],
+       "ref": 1
+      },
+      "key": {
+       "r": "'tenure'",
+       "t": "str"
+      },
+      "value": {
+       "r": "67",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": "2000 customers\nid = C00-00001\n"
+  },
+  {
+   "line": 6,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_customers": {
+       "r": "make_customers",
+       "t": "function"
+      },
+      "rows": {
+       "r": "[{'id': 'C00-00001', 'tenure': 67, 'monthly_fee': 15.78, 's…",
+       "t": "list",
+       "items": [
+        "{'id': 'C00-00001', 'tenure': 67, 'monthly_fee': 15.78, 'su…",
+        "{'id': 'C00-00002', 'tenure': 71, 'monthly_fee': 40.15, 'su…",
+        "{'id': 'C00-00003', 'tenure': 25, 'monthly_fee': 22.21, 'su…",
+        "{'id': 'C00-00004', 'tenure': 42, 'monthly_fee': 11.81, 'su…",
+        "{'id': 'C00-00005', 'tenure': 6, 'monthly_fee': 43.98, 'sup…",
+        "{'id': 'C00-00006', 'tenure': 66, 'monthly_fee': 20.87, 'su…",
+        "{'id': 'C00-00007', 'tenure': 24, 'monthly_fee': 14.06, 'su…",
+        "{'id': 'C00-00008', 'tenure': 57, 'monthly_fee': 14.28, 'su…",
+        "{'id': 'C00-00009', 'tenure': 37, 'monthly_fee': 15.35, 'su…",
+        "{'id': 'C00-00010', 'tenure': 23, 'monthly_fee': 41.6, 'sup…",
+        "{'id': 'C00-00011', 'tenure': 72, 'monthly_fee': 40.76, 'su…",
+        "{'id': 'C00-00012', 'tenure': 23, 'monthly_fee': 17.77, 'su…",
+        "…"
+       ],
+       "ref": 1
+      },
+      "key": {
+       "r": "'tenure'",
+       "t": "str"
+      },
+      "value": {
+       "r": "67",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": "2000 customers\nid = C00-00001\ntenure = 67\n"
+  },
+  {
+   "line": 5,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_customers": {
+       "r": "make_customers",
+       "t": "function"
+      },
+      "rows": {
+       "r": "[{'id': 'C00-00001', 'tenure': 67, 'monthly_fee': 15.78, 's…",
+       "t": "list",
+       "items": [
+        "{'id': 'C00-00001', 'tenure': 67, 'monthly_fee': 15.78, 'su…",
+        "{'id': 'C00-00002', 'tenure': 71, 'monthly_fee': 40.15, 'su…",
+        "{'id': 'C00-00003', 'tenure': 25, 'monthly_fee': 22.21, 'su…",
+        "{'id': 'C00-00004', 'tenure': 42, 'monthly_fee': 11.81, 'su…",
+        "{'id': 'C00-00005', 'tenure': 6, 'monthly_fee': 43.98, 'sup…",
+        "{'id': 'C00-00006', 'tenure': 66, 'monthly_fee': 20.87, 'su…",
+        "{'id': 'C00-00007', 'tenure': 24, 'monthly_fee': 14.06, 'su…",
+        "{'id': 'C00-00008', 'tenure': 57, 'monthly_fee': 14.28, 'su…",
+        "{'id': 'C00-00009', 'tenure': 37, 'monthly_fee': 15.35, 'su…",
+        "{'id': 'C00-00010', 'tenure': 23, 'monthly_fee': 41.6, 'sup…",
+        "{'id': 'C00-00011', 'tenure': 72, 'monthly_fee': 40.76, 'su…",
+        "{'id': 'C00-00012', 'tenure': 23, 'monthly_fee': 17.77, 'su…",
+        "…"
+       ],
+       "ref": 1
+      },
+      "key": {
+       "r": "'monthly_fee'",
+       "t": "str"
+      },
+      "value": {
+       "r": "15.78",
+       "t": "float"
+      }
+     }
+    }
+   ],
+   "out": "2000 customers\nid = C00-00001\ntenure = 67\n"
+  },
+  {
+   "line": 6,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_customers": {
+       "r": "make_customers",
+       "t": "function"
+      },
+      "rows": {
+       "r": "[{'id': 'C00-00001', 'tenure': 67, 'monthly_fee': 15.78, 's…",
+       "t": "list",
+       "items": [
+        "{'id': 'C00-00001', 'tenure': 67, 'monthly_fee': 15.78, 'su…",
+        "{'id': 'C00-00002', 'tenure': 71, 'monthly_fee': 40.15, 'su…",
+        "{'id': 'C00-00003', 'tenure': 25, 'monthly_fee': 22.21, 'su…",
+        "{'id': 'C00-00004', 'tenure': 42, 'monthly_fee': 11.81, 'su…",
+        "{'id': 'C00-00005', 'tenure': 6, 'monthly_fee': 43.98, 'sup…",
+        "{'id': 'C00-00006', 'tenure': 66, 'monthly_fee': 20.87, 'su…",
+        "{'id': 'C00-00007', 'tenure': 24, 'monthly_fee': 14.06, 'su…",
+        "{'id': 'C00-00008', 'tenure': 57, 'monthly_fee': 14.28, 'su…",
+        "{'id': 'C00-00009', 'tenure': 37, 'monthly_fee': 15.35, 'su…",
+        "{'id': 'C00-00010', 'tenure': 23, 'monthly_fee': 41.6, 'sup…",
+        "{'id': 'C00-00011', 'tenure': 72, 'monthly_fee': 40.76, 'su…",
+        "{'id': 'C00-00012', 'tenure': 23, 'monthly_fee': 17.77, 'su…",
+        "…"
+       ],
+       "ref": 1
+      },
+      "key": {
+       "r": "'monthly_fee'",
+       "t": "str"
+      },
+      "value": {
+       "r": "15.78",
+       "t": "float"
+      }
+     }
+    }
+   ],
+   "out": "2000 customers\nid = C00-00001\ntenure = 67\nmonthly_fee = 15.78\n"
+  },
+  {
+   "line": 5,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_customers": {
+       "r": "make_customers",
+       "t": "function"
+      },
+      "rows": {
+       "r": "[{'id': 'C00-00001', 'tenure': 67, 'monthly_fee': 15.78, 's…",
+       "t": "list",
+       "items": [
+        "{'id': 'C00-00001', 'tenure': 67, 'monthly_fee': 15.78, 'su…",
+        "{'id': 'C00-00002', 'tenure': 71, 'monthly_fee': 40.15, 'su…",
+        "{'id': 'C00-00003', 'tenure': 25, 'monthly_fee': 22.21, 'su…",
+        "{'id': 'C00-00004', 'tenure': 42, 'monthly_fee': 11.81, 'su…",
+        "{'id': 'C00-00005', 'tenure': 6, 'monthly_fee': 43.98, 'sup…",
+        "{'id': 'C00-00006', 'tenure': 66, 'monthly_fee': 20.87, 'su…",
+        "{'id': 'C00-00007', 'tenure': 24, 'monthly_fee': 14.06, 'su…",
+        "{'id': 'C00-00008', 'tenure': 57, 'monthly_fee': 14.28, 'su…",
+        "{'id': 'C00-00009', 'tenure': 37, 'monthly_fee': 15.35, 'su…",
+        "{'id': 'C00-00010', 'tenure': 23, 'monthly_fee': 41.6, 'sup…",
+        "{'id': 'C00-00011', 'tenure': 72, 'monthly_fee': 40.76, 'su…",
+        "{'id': 'C00-00012', 'tenure': 23, 'monthly_fee': 17.77, 'su…",
+        "…"
+       ],
+       "ref": 1
+      },
+      "key": {
+       "r": "'support_calls'",
+       "t": "str"
+      },
+      "value": {
+       "r": "1",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": "2000 customers\nid = C00-00001\ntenure = 67\nmonthly_fee = 15.78\n"
+  },
+  {
+   "line": 6,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_customers": {
+       "r": "make_customers",
+       "t": "function"
+      },
+      "rows": {
+       "r": "[{'id': 'C00-00001', 'tenure': 67, 'monthly_fee': 15.78, 's…",
+       "t": "list",
+       "items": [
+        "{'id': 'C00-00001', 'tenure': 67, 'monthly_fee': 15.78, 'su…",
+        "{'id': 'C00-00002', 'tenure': 71, 'monthly_fee': 40.15, 'su…",
+        "{'id': 'C00-00003', 'tenure': 25, 'monthly_fee': 22.21, 'su…",
+        "{'id': 'C00-00004', 'tenure': 42, 'monthly_fee': 11.81, 'su…",
+        "{'id': 'C00-00005', 'tenure': 6, 'monthly_fee': 43.98, 'sup…",
+        "{'id': 'C00-00006', 'tenure': 66, 'monthly_fee': 20.87, 'su…",
+        "{'id': 'C00-00007', 'tenure': 24, 'monthly_fee': 14.06, 'su…",
+        "{'id': 'C00-00008', 'tenure': 57, 'monthly_fee': 14.28, 'su…",
+        "{'id': 'C00-00009', 'tenure': 37, 'monthly_fee': 15.35, 'su…",
+        "{'id': 'C00-00010', 'tenure': 23, 'monthly_fee': 41.6, 'sup…",
+        "{'id': 'C00-00011', 'tenure': 72, 'monthly_fee': 40.76, 'su…",
+        "{'id': 'C00-00012', 'tenure': 23, 'monthly_fee': 17.77, 'su…",
+        "…"
+       ],
+       "ref": 1
+      },
+      "key": {
+       "r": "'support_calls'",
+       "t": "str"
+      },
+      "value": {
+       "r": "1",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": "2000 customers\nid = C00-00001\ntenure = 67\nmonthly_fee = 15.78\nsupport_calls = 1\n"
+  },
+  {
+   "line": 5,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_customers": {
+       "r": "make_customers",
+       "t": "function"
+      },
+      "rows": {
+       "r": "[{'id': 'C00-00001', 'tenure': 67, 'monthly_fee': 15.78, 's…",
+       "t": "list",
+       "items": [
+        "{'id': 'C00-00001', 'tenure': 67, 'monthly_fee': 15.78, 'su…",
+        "{'id': 'C00-00002', 'tenure': 71, 'monthly_fee': 40.15, 'su…",
+        "{'id': 'C00-00003', 'tenure': 25, 'monthly_fee': 22.21, 'su…",
+        "{'id': 'C00-00004', 'tenure': 42, 'monthly_fee': 11.81, 'su…",
+        "{'id': 'C00-00005', 'tenure': 6, 'monthly_fee': 43.98, 'sup…",
+        "{'id': 'C00-00006', 'tenure': 66, 'monthly_fee': 20.87, 'su…",
+        "{'id': 'C00-00007', 'tenure': 24, 'monthly_fee': 14.06, 'su…",
+        "{'id': 'C00-00008', 'tenure': 57, 'monthly_fee': 14.28, 'su…",
+        "{'id': 'C00-00009', 'tenure': 37, 'monthly_fee': 15.35, 'su…",
+        "{'id': 'C00-00010', 'tenure': 23, 'monthly_fee': 41.6, 'sup…",
+        "{'id': 'C00-00011', 'tenure': 72, 'monthly_fee': 40.76, 'su…",
+        "{'id': 'C00-00012', 'tenure': 23, 'monthly_fee': 17.77, 'su…",
+        "…"
+       ],
+       "ref": 1
+      },
+      "key": {
+       "r": "'usage_hours'",
+       "t": "str"
+      },
+      "value": {
+       "r": "47.6",
+       "t": "float"
+      }
+     }
+    }
+   ],
+   "out": "2000 customers\nid = C00-00001\ntenure = 67\nmonthly_fee = 15.78\nsupport_calls = 1\n"
+  },
+  {
+   "line": 6,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_customers": {
+       "r": "make_customers",
+       "t": "function"
+      },
+      "rows": {
+       "r": "[{'id': 'C00-00001', 'tenure': 67, 'monthly_fee': 15.78, 's…",
+       "t": "list",
+       "items": [
+        "{'id': 'C00-00001', 'tenure': 67, 'monthly_fee': 15.78, 'su…",
+        "{'id': 'C00-00002', 'tenure': 71, 'monthly_fee': 40.15, 'su…",
+        "{'id': 'C00-00003', 'tenure': 25, 'monthly_fee': 22.21, 'su…",
+        "{'id': 'C00-00004', 'tenure': 42, 'monthly_fee': 11.81, 'su…",
+        "{'id': 'C00-00005', 'tenure': 6, 'monthly_fee': 43.98, 'sup…",
+        "{'id': 'C00-00006', 'tenure': 66, 'monthly_fee': 20.87, 'su…",
+        "{'id': 'C00-00007', 'tenure': 24, 'monthly_fee': 14.06, 'su…",
+        "{'id': 'C00-00008', 'tenure': 57, 'monthly_fee': 14.28, 'su…",
+        "{'id': 'C00-00009', 'tenure': 37, 'monthly_fee': 15.35, 'su…",
+        "{'id': 'C00-00010', 'tenure': 23, 'monthly_fee': 41.6, 'sup…",
+        "{'id': 'C00-00011', 'tenure': 72, 'monthly_fee': 40.76, 'su…",
+        "{'id': 'C00-00012', 'tenure': 23, 'monthly_fee': 17.77, 'su…",
+        "…"
+       ],
+       "ref": 1
+      },
+      "key": {
+       "r": "'usage_hours'",
+       "t": "str"
+      },
+      "value": {
+       "r": "47.6",
+       "t": "float"
+      }
+     }
+    }
+   ],
+   "out": "2000 customers\nid = C00-00001\ntenure = 67\nmonthly_fee = 15.78\nsupport_calls = 1\nusage_hours = 47.6\n"
+  },
+  {
+   "line": 5,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_customers": {
+       "r": "make_customers",
+       "t": "function"
+      },
+      "rows": {
+       "r": "[{'id': 'C00-00001', 'tenure': 67, 'monthly_fee': 15.78, 's…",
+       "t": "list",
+       "items": [
+        "{'id': 'C00-00001', 'tenure': 67, 'monthly_fee': 15.78, 'su…",
+        "{'id': 'C00-00002', 'tenure': 71, 'monthly_fee': 40.15, 'su…",
+        "{'id': 'C00-00003', 'tenure': 25, 'monthly_fee': 22.21, 'su…",
+        "{'id': 'C00-00004', 'tenure': 42, 'monthly_fee': 11.81, 'su…",
+        "{'id': 'C00-00005', 'tenure': 6, 'monthly_fee': 43.98, 'sup…",
+        "{'id': 'C00-00006', 'tenure': 66, 'monthly_fee': 20.87, 'su…",
+        "{'id': 'C00-00007', 'tenure': 24, 'monthly_fee': 14.06, 'su…",
+        "{'id': 'C00-00008', 'tenure': 57, 'monthly_fee': 14.28, 'su…",
+        "{'id': 'C00-00009', 'tenure': 37, 'monthly_fee': 15.35, 'su…",
+        "{'id': 'C00-00010', 'tenure': 23, 'monthly_fee': 41.6, 'sup…",
+        "{'id': 'C00-00011', 'tenure': 72, 'monthly_fee': 40.76, 'su…",
+        "{'id': 'C00-00012', 'tenure': 23, 'monthly_fee': 17.77, 'su…",
+        "…"
+       ],
+       "ref": 1
+      },
+      "key": {
+       "r": "'plan'",
+       "t": "str"
+      },
+      "value": {
+       "r": "'basic'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": "2000 customers\nid = C00-00001\ntenure = 67\nmonthly_fee = 15.78\nsupport_calls = 1\nusage_hours = 47.6\n"
+  },
+  {
+   "line": 6,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_customers": {
+       "r": "make_customers",
+       "t": "function"
+      },
+      "rows": {
+       "r": "[{'id': 'C00-00001', 'tenure': 67, 'monthly_fee': 15.78, 's…",
+       "t": "list",
+       "items": [
+        "{'id': 'C00-00001', 'tenure': 67, 'monthly_fee': 15.78, 'su…",
+        "{'id': 'C00-00002', 'tenure': 71, 'monthly_fee': 40.15, 'su…",
+        "{'id': 'C00-00003', 'tenure': 25, 'monthly_fee': 22.21, 'su…",
+        "{'id': 'C00-00004', 'tenure': 42, 'monthly_fee': 11.81, 'su…",
+        "{'id': 'C00-00005', 'tenure': 6, 'monthly_fee': 43.98, 'sup…",
+        "{'id': 'C00-00006', 'tenure': 66, 'monthly_fee': 20.87, 'su…",
+        "{'id': 'C00-00007', 'tenure': 24, 'monthly_fee': 14.06, 'su…",
+        "{'id': 'C00-00008', 'tenure': 57, 'monthly_fee': 14.28, 'su…",
+        "{'id': 'C00-00009', 'tenure': 37, 'monthly_fee': 15.35, 'su…",
+        "{'id': 'C00-00010', 'tenure': 23, 'monthly_fee': 41.6, 'sup…",
+        "{'id': 'C00-00011', 'tenure': 72, 'monthly_fee': 40.76, 'su…",
+        "{'id': 'C00-00012', 'tenure': 23, 'monthly_fee': 17.77, 'su…",
+        "…"
+       ],
+       "ref": 1
+      },
+      "key": {
+       "r": "'plan'",
+       "t": "str"
+      },
+      "value": {
+       "r": "'basic'",
+       "t": "str"
+      }
+     }
+    }
+   ],
+   "out": "2000 customers\nid = C00-00001\ntenure = 67\nmonthly_fee = 15.78\nsupport_calls = 1\nusage_hours = 47.6\nplan = basic\n"
+  },
+  {
+   "line": 5,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_customers": {
+       "r": "make_customers",
+       "t": "function"
+      },
+      "rows": {
+       "r": "[{'id': 'C00-00001', 'tenure': 67, 'monthly_fee': 15.78, 's…",
+       "t": "list",
+       "items": [
+        "{'id': 'C00-00001', 'tenure': 67, 'monthly_fee': 15.78, 'su…",
+        "{'id': 'C00-00002', 'tenure': 71, 'monthly_fee': 40.15, 'su…",
+        "{'id': 'C00-00003', 'tenure': 25, 'monthly_fee': 22.21, 'su…",
+        "{'id': 'C00-00004', 'tenure': 42, 'monthly_fee': 11.81, 'su…",
+        "{'id': 'C00-00005', 'tenure': 6, 'monthly_fee': 43.98, 'sup…",
+        "{'id': 'C00-00006', 'tenure': 66, 'monthly_fee': 20.87, 'su…",
+        "{'id': 'C00-00007', 'tenure': 24, 'monthly_fee': 14.06, 'su…",
+        "{'id': 'C00-00008', 'tenure': 57, 'monthly_fee': 14.28, 'su…",
+        "{'id': 'C00-00009', 'tenure': 37, 'monthly_fee': 15.35, 'su…",
+        "{'id': 'C00-00010', 'tenure': 23, 'monthly_fee': 41.6, 'sup…",
+        "{'id': 'C00-00011', 'tenure': 72, 'monthly_fee': 40.76, 'su…",
+        "{'id': 'C00-00012', 'tenure': 23, 'monthly_fee': 17.77, 'su…",
+        "…"
+       ],
+       "ref": 1
+      },
+      "key": {
+       "r": "'churned'",
+       "t": "str"
+      },
+      "value": {
+       "r": "0",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": "2000 customers\nid = C00-00001\ntenure = 67\nmonthly_fee = 15.78\nsupport_calls = 1\nusage_hours = 47.6\nplan = basic\n"
+  },
+  {
+   "line": 6,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_customers": {
+       "r": "make_customers",
+       "t": "function"
+      },
+      "rows": {
+       "r": "[{'id': 'C00-00001', 'tenure': 67, 'monthly_fee': 15.78, 's…",
+       "t": "list",
+       "items": [
+        "{'id': 'C00-00001', 'tenure': 67, 'monthly_fee': 15.78, 'su…",
+        "{'id': 'C00-00002', 'tenure': 71, 'monthly_fee': 40.15, 'su…",
+        "{'id': 'C00-00003', 'tenure': 25, 'monthly_fee': 22.21, 'su…",
+        "{'id': 'C00-00004', 'tenure': 42, 'monthly_fee': 11.81, 'su…",
+        "{'id': 'C00-00005', 'tenure': 6, 'monthly_fee': 43.98, 'sup…",
+        "{'id': 'C00-00006', 'tenure': 66, 'monthly_fee': 20.87, 'su…",
+        "{'id': 'C00-00007', 'tenure': 24, 'monthly_fee': 14.06, 'su…",
+        "{'id': 'C00-00008', 'tenure': 57, 'monthly_fee': 14.28, 'su…",
+        "{'id': 'C00-00009', 'tenure': 37, 'monthly_fee': 15.35, 'su…",
+        "{'id': 'C00-00010', 'tenure': 23, 'monthly_fee': 41.6, 'sup…",
+        "{'id': 'C00-00011', 'tenure': 72, 'monthly_fee': 40.76, 'su…",
+        "{'id': 'C00-00012', 'tenure': 23, 'monthly_fee': 17.77, 'su…",
+        "…"
+       ],
+       "ref": 1
+      },
+      "key": {
+       "r": "'churned'",
+       "t": "str"
+      },
+      "value": {
+       "r": "0",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": "2000 customers\nid = C00-00001\ntenure = 67\nmonthly_fee = 15.78\nsupport_calls = 1\nusage_hours = 47.6\nplan = basic\nchurned = 0\n"
+  },
+  {
+   "line": 5,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_customers": {
+       "r": "make_customers",
+       "t": "function"
+      },
+      "rows": {
+       "r": "[{'id': 'C00-00001', 'tenure': 67, 'monthly_fee': 15.78, 's…",
+       "t": "list",
+       "items": [
+        "{'id': 'C00-00001', 'tenure': 67, 'monthly_fee': 15.78, 'su…",
+        "{'id': 'C00-00002', 'tenure': 71, 'monthly_fee': 40.15, 'su…",
+        "{'id': 'C00-00003', 'tenure': 25, 'monthly_fee': 22.21, 'su…",
+        "{'id': 'C00-00004', 'tenure': 42, 'monthly_fee': 11.81, 'su…",
+        "{'id': 'C00-00005', 'tenure': 6, 'monthly_fee': 43.98, 'sup…",
+        "{'id': 'C00-00006', 'tenure': 66, 'monthly_fee': 20.87, 'su…",
+        "{'id': 'C00-00007', 'tenure': 24, 'monthly_fee': 14.06, 'su…",
+        "{'id': 'C00-00008', 'tenure': 57, 'monthly_fee': 14.28, 'su…",
+        "{'id': 'C00-00009', 'tenure': 37, 'monthly_fee': 15.35, 'su…",
+        "{'id': 'C00-00010', 'tenure': 23, 'monthly_fee': 41.6, 'sup…",
+        "{'id': 'C00-00011', 'tenure': 72, 'monthly_fee': 40.76, 'su…",
+        "{'id': 'C00-00012', 'tenure': 23, 'monthly_fee': 17.77, 'su…",
+        "…"
+       ],
+       "ref": 1
+      },
+      "key": {
+       "r": "'churned'",
+       "t": "str"
+      },
+      "value": {
+       "r": "0",
+       "t": "int"
+      }
+     }
+    }
+   ],
+   "out": "2000 customers\nid = C00-00001\ntenure = 67\nmonthly_fee = 15.78\nsupport_calls = 1\nusage_hours = 47.6\nplan = basic\nchurned = 0\n"
+  },
+  {
+   "line": 7,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_customers": {
+       "r": "make_customers",
+       "t": "function"
+      },
+      "rows": {
+       "r": "[{'id': 'C00-00001', 'tenure': 67, 'monthly_fee': 15.78, 's…",
+       "t": "list",
+       "items": [
+        "{'id': 'C00-00001', 'tenure': 67, 'monthly_fee': 15.78, 'su…",
+        "{'id': 'C00-00002', 'tenure': 71, 'monthly_fee': 40.15, 'su…",
+        "{'id': 'C00-00003', 'tenure': 25, 'monthly_fee': 22.21, 'su…",
+        "{'id': 'C00-00004', 'tenure': 42, 'monthly_fee': 11.81, 'su…",
+        "{'id': 'C00-00005', 'tenure': 6, 'monthly_fee': 43.98, 'sup…",
+        "{'id': 'C00-00006', 'tenure': 66, 'monthly_fee': 20.87, 'su…",
+        "{'id': 'C00-00007', 'tenure': 24, 'monthly_fee': 14.06, 'su…",
+        "{'id': 'C00-00008', 'tenure': 57, 'monthly_fee': 14.28, 'su…",
+        "{'id': 'C00-00009', 'tenure': 37, 'monthly_fee': 15.35, 'su…",
+        "{'id': 'C00-00010', 'tenure': 23, 'monthly_fee': 41.6, 'sup…",
+        "{'id': 'C00-00011', 'tenure': 72, 'monthly_fee': 40.76, 'su…",
+        "{'id': 'C00-00012', 'tenure': 23, 'monthly_fee': 17.77, 'su…",
+        "…"
+       ],
+       "ref": 1
+      },
+      "key": {
+       "r": "'churned'",
+       "t": "str"
+      },
+      "value": {
+       "r": "0",
+       "t": "int"
+      },
+      "churn": {
+       "r": "0.2885",
+       "t": "float"
+      }
+     }
+    }
+   ],
+   "out": "2000 customers\nid = C00-00001\ntenure = 67\nmonthly_fee = 15.78\nsupport_calls = 1\nusage_hours = 47.6\nplan = basic\nchurned = 0\n"
+  },
+  {
+   "line": 8,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "make_customers": {
+       "r": "make_customers",
+       "t": "function"
+      },
+      "rows": {
+       "r": "[{'id': 'C00-00001', 'tenure': 67, 'monthly_fee': 15.78, 's…",
+       "t": "list",
+       "items": [
+        "{'id': 'C00-00001', 'tenure': 67, 'monthly_fee': 15.78, 'su…",
+        "{'id': 'C00-00002', 'tenure': 71, 'monthly_fee': 40.15, 'su…",
+        "{'id': 'C00-00003', 'tenure': 25, 'monthly_fee': 22.21, 'su…",
+        "{'id': 'C00-00004', 'tenure': 42, 'monthly_fee': 11.81, 'su…",
+        "{'id': 'C00-00005', 'tenure': 6, 'monthly_fee': 43.98, 'sup…",
+        "{'id': 'C00-00006', 'tenure': 66, 'monthly_fee': 20.87, 'su…",
+        "{'id': 'C00-00007', 'tenure': 24, 'monthly_fee': 14.06, 'su…",
+        "{'id': 'C00-00008', 'tenure': 57, 'monthly_fee': 14.28, 'su…",
+        "{'id': 'C00-00009', 'tenure': 37, 'monthly_fee': 15.35, 'su…",
+        "{'id': 'C00-00010', 'tenure': 23, 'monthly_fee': 41.6, 'sup…",
+        "{'id': 'C00-00011', 'tenure': 72, 'monthly_fee': 40.76, 'su…",
+        "{'id': 'C00-00012', 'tenure': 23, 'monthly_fee': 17.77, 'su…",
+        "…"
+       ],
+       "ref": 1
+      },
+      "key": {
+       "r": "'churned'",
+       "t": "str"
+      },
+      "value": {
+       "r": "0",
+       "t": "int"
+      },
+      "churn": {
+       "r": "0.2885",
+       "t": "float"
+      }
+     }
+    }
+   ],
+   "out": "2000 customers\nid = C00-00001\ntenure = 67\nmonthly_fee = 15.78\nsupport_calls = 1\nusage_hours = 47.6\nplan = basic\nchurned = 0\nchurn rate: 0.288\n"
+  }
+ ],
+ "base": [
+  {
+   "func": "",
+   "vars": {
+    "make_customers": {
+     "r": "make_customers",
+     "t": "function"
+    }
+   }
+  }
+ ]
+}

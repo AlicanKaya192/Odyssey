@@ -1,0 +1,370 @@
+{
+ "code": [
+  "put(\"customers_v2.csv\")",
+  "shutil.copyfile(\"customers_v1.csv\", \"backup.csv\")",
+  "put(\"backup.csv\")",
+  "pointers = list(Path(\".\").glob(\"*.ptr\"))",
+  "stored = [p for p in STORE.rglob(\"*\") if p.is_file()]",
+  "print(\"pointer files:\", len(pointers))",
+  "print(\"files in the store:\", len(stored))"
+ ],
+ "setup": [
+  "import hashlib",
+  "import json",
+  "import shutil",
+  "from pathlib import Path",
+  "STORE = Path(\"store\")",
+  "def put(path):",
+  "    digest = hashlib.sha256(Path(path).read_bytes()).hexdigest()",
+  "    target = STORE / digest[:2] / digest[2:]",
+  "    if not target.exists():",
+  "        target.parent.mkdir(parents=True, exist_ok=True)",
+  "        shutil.copyfile(path, target)",
+  "    pointer = {\"path\": str(path), \"sha256\": digest, \"size\": Path(path).stat().st_size}",
+  "    Path(f\"{path}.ptr\").write_text(json.dumps(pointer, indent=2))",
+  "    return digest",
+  "Path(\"customers_v1.csv\").write_text(\"id,tenure,monthly_fee,support_calls,usage_hours,plan,churned\\nC00-00001,67,15.78,1,47.6,basic,0\\nC00-00002,71,40.15,1,30.1,pro,0\\n\")",
+  "Path(\"customers_v2.csv\").write_text(\"id,tenure,monthly_fee,support_calls,usage_hours,plan,churned\\nC00-00001,67,15.78,1,47.6,basic,0\\nC00-00002,71,40.15,1,30.1,pro,0\\nC00-00003,25,22.21,3,21.3,basic,0\\n\")",
+  "put(\"customers_v1.csv\")"
+ ],
+ "notes": [
+  {
+   "line": 1,
+   "what": {
+    "tr": "`customers_v2.csv` mağazaya konur: içeriği v1'den farklı olduğu için mağazaya yeni bir kopya ve yeni bir işaretçi dosyası (`customers_v2.csv.ptr`) eklenir.",
+    "en": "`customers_v2.csv` is put into the store: its content differs from v1, so a new copy and a new pointer file (`customers_v2.csv.ptr`) are added."
+   },
+   "why": {
+    "tr": "`put` dosyanın içeriğinden bir özet (sha256) çıkarır ve kopyayı bu özetle adlandırır. Adres adı değil içeriktir. `put` ve v1'in mağazaya konması hazırlıkta yapıldı.",
+    "en": "`put` computes a digest (sha256) of the file's content and names the copy after it. The address is the content, not the file name. `put` and storing v1 were done in the setup."
+   }
+  },
+  {
+   "line": 2,
+   "what": {
+    "tr": "`customers_v1.csv` `backup.csv` adıyla kopyalanır: aynı içerik, başka ad.",
+    "en": "`customers_v1.csv` is copied as `backup.csv`: the same content under another name."
+   },
+   "why": {
+    "tr": "Elle alınan yedekler genelde böyle birikir ve diskte yer kaplar.",
+    "en": "Backups made by hand usually pile up like this and take disk space."
+   }
+  },
+  {
+   "line": 3,
+   "what": {
+    "tr": "`backup.csv` mağazaya konur; içeriği v1 ile aynı olduğu için yeni kopya açılmaz, yalnızca `backup.csv.ptr` yazılır.",
+    "en": "`backup.csv` is put into the store; its content is the same as v1, so no new copy is made and only `backup.csv.ptr` is written."
+   },
+   "why": {
+    "tr": "Aynı içerik aynı özeti verir; mağazada o özetli dosya zaten var, bu yüzden `put` kopyalamayı atlar.",
+    "en": "The same content gives the same digest; the store already has a file with that digest, so `put` skips the copy."
+   }
+  },
+  {
+   "line": 4,
+   "what": {
+    "tr": "Çalışma klasöründeki `.ptr` dosyaları `pointers` listesine alınır: üç tane (`backup`, `v1`, `v2`).",
+    "en": "The `.ptr` files in the working folder are collected in `pointers`: three of them (`backup`, `v1`, `v2`)."
+   },
+   "why": {
+    "tr": "İşaretçi dosyası küçük bir metin dosyasıdır; hangi içeriğe bakacağını söyler.",
+    "en": "A pointer file is a small text file; it says which content to look at."
+   }
+  },
+  {
+   "line": 5,
+   "what": {
+    "tr": "Mağazadaki gerçek dosyalar `stored` listesine alınır: iki tane.",
+    "en": "The real files in the store are collected in `stored`: two of them."
+   },
+   "why": {
+    "tr": "`rglob(\"*\")` klasörleri de bulur; `is_file()` yalnızca dosyaları bırakır.",
+    "en": "`rglob(\"*\")` finds folders too; `is_file()` keeps only the files."
+   }
+  },
+  {
+   "line": 6,
+   "what": {
+    "tr": "Ekrana işaretçi sayısı yazılır: 3.",
+    "en": "The number of pointers is shown: 3."
+   }
+  },
+  {
+   "line": 7,
+   "what": {
+    "tr": "Ekrana mağazadaki dosya sayısı yazılır: 2.",
+    "en": "The number of files in the store is shown: 2."
+   },
+   "why": {
+    "tr": "Üç ad, iki içerik: aynı içerik mağazada bir kez durur.",
+    "en": "Three names, two contents: identical content is stored only once."
+   },
+   "ask": {
+    "type": "out",
+    "choices": [
+     "files in the store: 3",
+     "files in the store: 2",
+     "files in the store: 1"
+    ],
+    "q": {
+     "tr": "Üç işaretçi var; ikisi aynı içeriğe bakıyor. Mağazada kaç dosya olur?",
+     "en": "There are three pointers and two of them look at the same content. How many files does the store hold?"
+    },
+    "explain": {
+     "tr": "Mağaza dosyayı içeriğiyle saklar. `backup.csv` ile `customers_v1.csv` aynı içerik olduğu için tek kopya yeter; v2 farklı, o yüzden toplam 2.",
+     "en": "The store keeps a file by its content. `backup.csv` and `customers_v1.csv` have the same content, so one copy is enough; v2 differs, so the total is 2."
+    }
+   }
+  }
+ ],
+ "steps": [
+  {
+   "line": 1,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Path": {
+       "r": "Path",
+       "t": "class"
+      },
+      "STORE": {
+       "r": "Path('store')",
+       "t": "WindowsPath"
+      },
+      "put": {
+       "r": "put",
+       "t": "function"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 2,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Path": {
+       "r": "Path",
+       "t": "class"
+      },
+      "STORE": {
+       "r": "Path('store')",
+       "t": "WindowsPath"
+      },
+      "put": {
+       "r": "put",
+       "t": "function"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 3,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Path": {
+       "r": "Path",
+       "t": "class"
+      },
+      "STORE": {
+       "r": "Path('store')",
+       "t": "WindowsPath"
+      },
+      "put": {
+       "r": "put",
+       "t": "function"
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 4,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Path": {
+       "r": "Path",
+       "t": "class"
+      },
+      "STORE": {
+       "r": "Path('store')",
+       "t": "WindowsPath"
+      },
+      "put": {
+       "r": "put",
+       "t": "function"
+      },
+      "pointers": {
+       "r": "[Path('backup.csv.ptr'), Path('customers_v1.csv.ptr'), Path…",
+       "t": "list",
+       "items": [
+        "Path('backup.csv.ptr')",
+        "Path('customers_v1.csv.ptr')",
+        "Path('customers_v2.csv.ptr')"
+       ],
+       "ref": 1
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 5,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Path": {
+       "r": "Path",
+       "t": "class"
+      },
+      "STORE": {
+       "r": "Path('store')",
+       "t": "WindowsPath"
+      },
+      "put": {
+       "r": "put",
+       "t": "function"
+      },
+      "pointers": {
+       "r": "[Path('backup.csv.ptr'), Path('customers_v1.csv.ptr'), Path…",
+       "t": "list",
+       "items": [
+        "Path('backup.csv.ptr')",
+        "Path('customers_v1.csv.ptr')",
+        "Path('customers_v2.csv.ptr')"
+       ],
+       "ref": 1
+      },
+      "stored": {
+       "r": "[Path('store/01/137231433c3b954f6cdfac52b65e509a626025583c0…",
+       "t": "list",
+       "items": [
+        "Path('store/01/137231433c3b954f6cdfac52b65e509a626025583c01…",
+        "Path('store/76/34a9fa594a5e7458371fbd3dd582bda036e85093f960…"
+       ],
+       "ref": 2
+      }
+     }
+    }
+   ],
+   "out": ""
+  },
+  {
+   "line": 6,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Path": {
+       "r": "Path",
+       "t": "class"
+      },
+      "STORE": {
+       "r": "Path('store')",
+       "t": "WindowsPath"
+      },
+      "put": {
+       "r": "put",
+       "t": "function"
+      },
+      "pointers": {
+       "r": "[Path('backup.csv.ptr'), Path('customers_v1.csv.ptr'), Path…",
+       "t": "list",
+       "items": [
+        "Path('backup.csv.ptr')",
+        "Path('customers_v1.csv.ptr')",
+        "Path('customers_v2.csv.ptr')"
+       ],
+       "ref": 1
+      },
+      "stored": {
+       "r": "[Path('store/01/137231433c3b954f6cdfac52b65e509a626025583c0…",
+       "t": "list",
+       "items": [
+        "Path('store/01/137231433c3b954f6cdfac52b65e509a626025583c01…",
+        "Path('store/76/34a9fa594a5e7458371fbd3dd582bda036e85093f960…"
+       ],
+       "ref": 2
+      }
+     }
+    }
+   ],
+   "out": "pointer files: 3\n"
+  },
+  {
+   "line": 7,
+   "stack": [
+    {
+     "func": "",
+     "vars": {
+      "Path": {
+       "r": "Path",
+       "t": "class"
+      },
+      "STORE": {
+       "r": "Path('store')",
+       "t": "WindowsPath"
+      },
+      "put": {
+       "r": "put",
+       "t": "function"
+      },
+      "pointers": {
+       "r": "[Path('backup.csv.ptr'), Path('customers_v1.csv.ptr'), Path…",
+       "t": "list",
+       "items": [
+        "Path('backup.csv.ptr')",
+        "Path('customers_v1.csv.ptr')",
+        "Path('customers_v2.csv.ptr')"
+       ],
+       "ref": 1
+      },
+      "stored": {
+       "r": "[Path('store/01/137231433c3b954f6cdfac52b65e509a626025583c0…",
+       "t": "list",
+       "items": [
+        "Path('store/01/137231433c3b954f6cdfac52b65e509a626025583c01…",
+        "Path('store/76/34a9fa594a5e7458371fbd3dd582bda036e85093f960…"
+       ],
+       "ref": 2
+      }
+     }
+    }
+   ],
+   "out": "pointer files: 3\nfiles in the store: 2\n"
+  }
+ ],
+ "base": [
+  {
+   "func": "",
+   "vars": {
+    "Path": {
+     "r": "Path",
+     "t": "class"
+    },
+    "STORE": {
+     "r": "Path('store')",
+     "t": "WindowsPath"
+    },
+    "put": {
+     "r": "put",
+     "t": "function"
+    }
+   }
+  }
+ ]
+}

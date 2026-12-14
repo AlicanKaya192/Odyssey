@@ -263,6 +263,10 @@ print("p50:", percentile(latencies_ms, 50))
 print("p95:", percentile(latencies_ms, 95))
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: yuzdelik -->
+
 ```text
 average: 28.95
 p50: 13

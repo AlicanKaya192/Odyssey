@@ -64,6 +64,10 @@ scores = [round(accuracy(model, today), 3) for model in (old, new)]
 print("later, with labels:", scores)
 ```
 
+Bu kodu aşağıda adım adım oynatabilirsin; arada senden tahmin isteyecek.
+
+<!-- canli: golge-modu -->
+
 ```text
 different answers: 298
 churn share: 0.586 vs 0.456

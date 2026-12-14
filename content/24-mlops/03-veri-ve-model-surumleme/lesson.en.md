@@ -122,6 +122,10 @@ print("pointer files:", len(pointers))
 print("files in the store:", len(stored))
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: tek-kopya -->
+
 ```text
 pointer files: 3
 files in the store: 2

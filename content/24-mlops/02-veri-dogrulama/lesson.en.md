@@ -36,6 +36,10 @@ def evaluate(rows):
 print("clean batch:", evaluate(make_customers(2000)))
 ```
 
+You can play this code step by step below; now and then it will ask you to guess.
+
+<!-- canli: temiz-parti -->
+
 ```text
 clean batch: 0.79
 ```
