@@ -29,6 +29,10 @@ düzeltildiğinde uygulamanın tamamı yeniden indirilmiyor.
   değişkenlerin nasıl değiştiği ve ekrana ne yazıldığı adım adım görünüyor;
   her adımda ne olduğu ve nedeni yazıyor, arada tahmin soruları var. Listeler,
   sözlükler ve tablolar küçük kutular ya da tablo olarak gösteriliyor.
+- **Sayfalarda geri düğmesi.** Rotalar, Mülakat Provası, Notlar, Profil,
+  Hakkında ve Sürüm notları sayfalarının sol üstünde geri düğmesi var;
+  sayfa nereden açıldıysa oraya, bir dersten açıldıysa derse döner. Menüyü
+  açmaya gerek kalmıyor.
 
 ### Düzeltildi
 - Listeler ve Demetler dersinde dilim örneği "1. ve 2. eleman" diyordu;

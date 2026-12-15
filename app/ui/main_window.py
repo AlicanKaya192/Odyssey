@@ -422,6 +422,23 @@ class MainWindow(QMainWindow):
         ):
             self._stack.addWidget(widget)
 
+        # Menüden açılan ekranlarda sol üstte geri düğmesi: kullanıcı geldiği
+        # ekrana dönmek için menüyü açmak zorunda kalmasın (Alican, 15 Aralık).
+        # Her ekran nereden açıldığını hatırlıyor; geri ona dönüyor.
+        self._screen_keys = (
+            (self._journey_screen, "journey"),
+            (self._roadmap_screen, "roadmap"),
+            (self._interview_screen, "interview"),
+            (self._notebook_screen, "notes"),
+            (self._profile_screen, "profile"),
+            (self._about_screen, "about"),
+            (self._releases_screen, "releases"),
+        )
+        self._back_for: dict[str, str] = {}
+        self._topic_presence: tuple[str, str] = ("", "")
+        for key, header in self._menu_headers():
+            header.back_clicked.connect(lambda key=key: self._screen_back(key))
+
     @property
     def _topic(self) -> TopicView:
         """Bölüm ekranı; ilk gerektiğinde kuruluyor.
@@ -1417,7 +1434,7 @@ class MainWindow(QMainWindow):
             view.abandon()
         return kabul
 
-    def _navigate(self, key: str) -> None:
+    def _navigate(self, key: str, remember: bool = True) -> None:
         if key == "settings":
             self._open_settings()
             return
@@ -1428,6 +1445,10 @@ class MainWindow(QMainWindow):
             return  # zaten burada (prova sürüyorsa çıkış onayı sorulmasın)
         if not self._leaving_topic_ok():
             return
+        # Geri düğmesiyle dönüşte hedef yeniden yazılmıyor; yoksa iki ekran
+        # arasında gidip gelen bir geri düğmesi oluyordu.
+        if remember:
+            self._remember_origin(key)
 
         if key == "journey":
             self._journey.show_modules()
@@ -1461,6 +1482,53 @@ class MainWindow(QMainWindow):
         self._presence_screen = key
         self._set_presence_location()
         self._update_headers()
+
+    def _menu_headers(self) -> tuple:
+        """Menüden açılan ekranların başlıkları (geri düğmesi bunlarda)."""
+        return (
+            ("roadmap", self._roadmap_header),
+            ("interview", self._interview_header),
+            ("notes", self._notebook_header),
+            ("profile", self._profile_header),
+            ("about", self._about_header),
+            ("releases", self._releases_header),
+        )
+
+    def _remember_origin(self, key: str) -> None:
+        """`key` ekranı açılırken şu anki ekranı geri düğmesinin hedefi yapar."""
+        current = self._stack.currentWidget()
+        if self._topic_view is not None and current is self._topic_view:
+            origin = "topic"
+            self._topic_presence = self._presence_where
+        else:
+            origin = next((k for widget, k in self._screen_keys if widget is current), "")
+        if origin and origin != key:
+            self._back_for[key] = origin
+
+    def _screen_back(self, key: str) -> None:
+        """Menü ekranındaki geri düğmesi: ekranın açıldığı yere döner."""
+        origin = self._back_for.get(key, "journey")
+        if origin == "topic":
+            if self._topic_view is None:
+                origin = "journey"
+            else:
+                if not self._leaving_topic_ok():
+                    return
+                self._stack.slide_to(self._topic_view, BACK)
+                self._quiver.set_current("journey")
+                self._set_presence_location(*self._topic_presence)
+                self._update_headers()
+                return
+        self._navigate(origin, remember=False)
+
+    def _back_label(self, key: str) -> str:
+        """Geri düğmesinin yazısı: dönülecek ekranın adı."""
+        origin = self._back_for.get(key, "journey")
+        if origin == "topic":
+            return self._language.t("header.back_lesson")
+        adlar = {"journey": "nav.path", "interview": "quiver.interview",
+                 "profile": "profile.title", "releases": "release.title"}
+        return self._language.t(adlar.get(origin, f"nav.{origin}"))
 
     def _slide_screen(self, screen) -> None:
         """Belge içeren ekrana geçiş: belge çizilmeye hazır olunca başlıyor."""
@@ -1708,6 +1776,8 @@ class MainWindow(QMainWindow):
         self._releases_header.set_titles(
             self._language.t("release.title"), self._language.t("app.title")
         )
+        for key, header in self._menu_headers():
+            header.set_back(True, self._back_label(key))
 
     # --- ayarlar ----------------------------------------------------------
 

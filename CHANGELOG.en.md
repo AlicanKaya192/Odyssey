@@ -31,6 +31,10 @@ lecture note does not mean downloading the whole application again.
   how the variables change and what is printed, step by step; each step says
   what happened and why, with questions that ask you to predict what comes
   next. Lists, dictionaries and tables appear as small boxes or as a table.
+- **Back button on pages.** The Routes, Interview Practice, Notes, Profile,
+  About and Release notes pages have a back button at the top left. It
+  returns to wherever the page was opened from, or to the lesson if it was
+  opened from one, so you no longer need to open the menu.
 
 ### Fixed
 - The slicing example in the Lists and Tuples lesson said "items 1 and 2";
