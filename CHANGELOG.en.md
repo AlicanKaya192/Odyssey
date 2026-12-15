@@ -23,7 +23,7 @@ lecture note does not mean downloading the whole application again.
 
 ---
 
-## [2.1.0] — Unreleased
+## [2.1.0] — 15 December 2026
 
 ### Added
 - **Live diagrams in lessons.** In 495 lessons across the 31 paths that

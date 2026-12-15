@@ -21,7 +21,7 @@ düzeltildiğinde uygulamanın tamamı yeniden indirilmiyor.
 
 ---
 
-## [2.1.0] — Yayınlanmadı
+## [2.1.0] — 15 Aralık 2026
 
 ### Eklendi
 - **Derslerde canlı şema.** Python kodu olan 31 patikanın 495 dersinde
