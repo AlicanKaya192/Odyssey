@@ -201,7 +201,9 @@ jobs:
     runs-on: ${{ matrix.runner }}
     permissions:
       contents: write
-    timeout-minutes: 90
+    # Intel Macs get no Homebrew bottles any more, so libomp is built from
+    # source there; 2.1.0's Intel job ran out of its 90 minutes.
+    timeout-minutes: ${{ matrix.runner == 'macos-15-intel' && 180 || 90 }}
 
     steps:
       - name: Check out the source
@@ -219,8 +221,17 @@ jobs:
 
       # LightGBM's macOS wheel links against libomp but does not ship it;
       # PyInstaller collects it into the app once it is installed here.
+      # On Intel a plain install first rebuilds the runner's cmake from source
+      # to upgrade it (an hour); libomp builds with the cmake already there.
       - name: Install libomp for LightGBM
-        run: brew install libomp
+        env:
+          HOMEBREW_NO_AUTO_UPDATE: "1"
+        run: |
+          if [ "${{ matrix.runner }}" = macos-15-intel ]; then
+            brew install --ignore-dependencies libomp || brew install libomp
+          else
+            brew install libomp
+          fi
 
       - name: Install dependencies
         run: |
